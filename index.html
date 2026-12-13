@@ -1,0 +1,2933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Tandem</title>
+<style>
+/* ---- css/base.css ---- */
+:root {
+  --bg: #11151f;
+  --panel: #1a2030;
+  --panel-2: #222a3d;
+  --line: #2f3850;
+  --text: #e8ebf2;
+  --muted: #a3abc0;
+  --accent: #5ec8b8;
+  --accent-ink: #0d1f1c;
+  --warm: #f0b46a;
+  --warm-ink: #2a1a05;
+  --danger: #e8797a;
+  --radius: 14px;
+  --gap: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+/* Dark is the base. Light applies from the system setting, or from an explicit data-theme="light" when a host sets one. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --panel-2: #efece4;
+    --line: #dcd7cb;
+    --text: #1d2230;
+    --muted: #5d6475;
+    --accent: #1f8a7b;
+    --accent-ink: #ffffff;
+    --warm: #b86a12;
+    --warm-ink: #ffffff;
+    --danger: #b23b3c;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f5f3ee;
+  --panel: #ffffff;
+  --panel-2: #efece4;
+  --line: #dcd7cb;
+  --text: #1d2230;
+  --muted: #5d6475;
+  --accent: #1f8a7b;
+  --accent-ink: #ffffff;
+  --warm: #b86a12;
+  --warm-ink: #ffffff;
+  --danger: #b23b3c;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 10px; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.08rem; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input, select, textarea {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+textarea { min-height: 90px; resize: vertical; }
+
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+label { display: block; font-weight: 600; margin: 12px 0 6px; }
+.hint { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+</style>
+<style>
+/* ---- css/layout.css ---- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Covers the phone status-bar inset above the sticky top bar; zero everywhere else. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}
+
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-title { flex: 1; font-weight: 700; font-size: 1.05rem; }
+
+.topbar-who {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.view {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 16px 110px;
+  outline: none;
+}
+
+.tabs {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 5;
+}
+
+.tabs:empty { display: none; }
+
+.tabs button {
+  flex: 1;
+  background: none;
+  border: 0;
+  padding: 12px 4px 14px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.tabs button[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > * { flex: 1 1 auto; }
+.stack > * + * { margin-top: var(--gap); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+@media (max-width: 420px) {
+  .grid2 { grid-template-columns: 1fr; }
+}
+</style>
+<style>
+/* ---- css/components.css ---- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.card.warm { border-color: var(--warm); }
+.card.accent { border-color: var(--accent); }
+.card h2, .card h3 { margin-top: 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  cursor: pointer;
+  font-weight: 600;
+  text-align: center;
+}
+
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.warm { background: var(--warm); color: var(--warm-ink); border-color: var(--warm); }
+.btn.ghost { background: none; }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: 0.9rem; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.calm-btn {
+  background: var(--warm);
+  color: var(--warm-ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checklist li:last-child { border-bottom: 0; }
+.checklist input[type="checkbox"] { width: 24px; height: 24px; flex: 0 0 24px; margin-top: 2px; accent-color: var(--accent); }
+.checklist .done { color: var(--muted); text-decoration: line-through; }
+.checklist .go { margin-left: auto; flex: 0 0 auto; }
+
+.say {
+  border-left: 4px solid var(--accent);
+  background: var(--panel-2);
+  padding: 12px 14px;
+  border-radius: 0 10px 10px 0;
+  font-size: 1.08rem;
+  margin: 10px 0;
+}
+
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: left;
+  cursor: pointer;
+  min-height: 84px;
+}
+.tile strong { display: block; margin-bottom: 4px; }
+.tile span { color: var(--muted); font-size: 0.88rem; }
+
+.big-num { font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; margin: 8px 0; }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+
+.slider-wrap { display: flex; align-items: center; gap: 12px; }
+.slider-wrap input[type="range"] { flex: 1; padding: 0; accent-color: var(--accent); background: none; border: 0; }
+.slider-val { min-width: 3ch; font-weight: 800; font-size: 1.3rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+.steps-dots { display: flex; gap: 6px; justify-content: center; margin: 4px 0 14px; }
+.steps-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.steps-dots i.on { background: var(--accent); }
+
+.breath {
+  width: 180px;
+  height: 180px;
+  margin: 20px auto;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.85;
+  transform: scale(0.55);
+  transition: transform linear;
+}
+
+.list-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list-item:last-child { border-bottom: 0; }
+.list-item .grow { flex: 1; }
+.pill {
+  display: inline-block;
+  min-width: 42px;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.md h2 { margin-top: 22px; }
+.md h3 { margin-top: 18px; }
+.md ul, .md ol { padding-left: 22px; margin: 0 0 12px; }
+.md li { margin-bottom: 6px; }
+.md blockquote { margin: 10px 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--panel-2); border-radius: 0 10px 10px 0; }
+.md table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 0.93rem; }
+.md th, .md td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+.md th { background: var(--panel-2); }
+.table-scroll { overflow-x: auto; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 10px;
+  z-index: 20;
+  font-weight: 600;
+}
+
+.spark { width: 100%; height: 70px; display: block; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.spark line { stroke: var(--line); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="topbar-who" id="who" type="button" aria-label="Switch person"></button>
+  <span class="topbar-title" id="title">Tandem</span>
+  <button class="calm-btn" id="calm" type="button">Calm</button>
+</header>
+<main id="view" class="view" tabindex="-1"></main>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+<script type="module">
+/* ---- js/util.js ---- */
+const __m_js_util_js = (() => {
+  // Small DOM and date helpers shared by every view.
+
+  function h(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "html") node.innerHTML = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (k === "value") node.value = v;
+      else if (k === "checked") node.checked = !!v;
+      else node.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    }
+    return node;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function todayKey(d = new Date()) {
+    const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseKey(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function niceDate(key) {
+    if (!key) return "";
+    return parseKey(key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+
+  // Week 1 starts on the start date. Before it: 0. Capped at 8 (the plan length); later weeks report 9 = "after".
+  function weekNumber(startKey, now = new Date()) {
+    if (!startKey) return 0;
+    const days = Math.floor((parseKey(todayKey(now)) - parseKey(startKey)) / 86400000);
+    if (days < 0) return 0;
+    return Math.min(9, Math.floor(days / 7) + 1);
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.round(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  // Two-tap confirm for buttons, instead of confirm(): the first tap asks, the second within 3 seconds acts.
+  function twoTap(onConfirm, askLabel = "Sure?") {
+    let armed = false, timer = 0;
+    return e => {
+      const btn = e.currentTarget;
+      if (armed) { clearTimeout(timer); armed = false; onConfirm(); return; }
+      armed = true;
+      const label = btn.textContent;
+      btn.textContent = askLabel;
+      timer = setTimeout(() => { armed = false; btn.textContent = label; }, 3000);
+    };
+  }
+
+  function toast(msg) {
+    const t = h("div", { class: "toast", role: "status" }, msg);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  // Light lock only: keeps a casual glance out, not a determined reader.
+  function hashPin(pin) {
+    let x = 2166136261;
+    for (const ch of "tandem:" + pin) {
+      x ^= ch.charCodeAt(0);
+      x = Math.imul(x, 16777619) >>> 0;
+    }
+    return x.toString(16);
+  }
+
+  function slider(value, onInput) {
+    const out = h("span", { class: "slider-val" }, String(value));
+    const input = h("input", {
+      type: "range", min: "0", max: "100", step: "5", value: String(value),
+      "aria-label": "Rating from 0 to 100",
+      oninput: e => { out.textContent = e.target.value; onInput(Number(e.target.value)); },
+    });
+    return h("div", { class: "slider-wrap" }, input, out);
+  }
+
+  function sparkline(values) {
+    const W = 300, H = 70, max = 100;
+    if (values.length < 2) return h("div", { class: "muted" }, "Ratings will show here as a line.");
+    const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 4 - (v / max) * (H - 8)}`).join(" ");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("class", "spark");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Anxiety ratings over the session: " + values.join(", "));
+    svg.innerHTML = `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}"/><polyline points="${pts}"/>`;
+    return svg;
+  }
+  return { h, esc, todayKey, parseKey, niceDate, weekNumber, uid, fmtClock, twoTap, toast, hashPin, slider, sparkline };
+})();
+
+/* ---- js/store.js ---- */
+const __m_js_store_js = (() => {
+  // All data lives in one localStorage key on this device. Nothing is sent anywhere.
+
+  const KEY = "tandem.open.v1";
+  const APP = "tandem-open";
+
+  function defaults() {
+    return {
+      version: 1,
+      app: APP,
+      active: null, // "me" | "support"
+      setup: {
+        done: false,
+        myName: "",
+        supportName: "", // blank = doing this on your own
+        pronoun: "they", // how the support person's pages refer to you: they | she | he
+        startDate: "",
+        windowTime: "",
+        checkinTime: "",
+        decisionDate: "",
+        loopWord: "",
+        flashWord: "",
+        askAgainWords: "I'm wanting to ask again.",
+        moreOf: ["", "", ""],
+        pinHash: "",
+      },
+      supportSeen: false,
+      supportHelps: "",
+      me: {
+        ticks: {},      // "w3:2" -> true
+        ladder: [],     // {id, rating, text, started, under25}
+        sessions: [],   // {id, date, rung, expected, ratings:[], peak, end, compulsion, learned, kind}
+        daily: {},      // "YYYY-MM-DD" -> {woke, sleep, grounding, moved, delayed, skipped, gaveIn, windowMin}
+        sheets: {},     // sheetId -> [entries]
+        script: "",
+      },
+      support: { ticks: {} },
+      together: { checkins: [], talks: [] },
+    };
+  }
+
+  function merge(base, saved) {
+    if (Array.isArray(base) || typeof base !== "object" || base === null) return saved === undefined ? base : saved;
+    const out = { ...base };
+    for (const k of Object.keys(saved || {})) out[k] = k in base ? merge(base[k], saved[k]) : saved[k];
+    return out;
+  }
+
+  let state = load();
+  const listeners = new Set();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? merge(defaults(), JSON.parse(raw)) : defaults();
+    } catch {
+      return defaults();
+    }
+  }
+
+  function getState() {
+    return state;
+  }
+
+  function update(fn, { silent = false } = {}) {
+    fn(state);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      // storage full or blocked: the session still works, it just won't persist
+    }
+    if (!silent) listeners.forEach(l => l());
+  }
+
+  function onChange(fn) {
+    listeners.add(fn);
+  }
+
+  function day(key) {
+    const d = state.me.daily;
+    if (!d[key]) d[key] = { woke: "", sleep: "", grounding: false, moved: false, delayed: 0, skipped: 0, gaveIn: 0, windowMin: 0 };
+    return d[key];
+  }
+
+  // True when nobody is set up as a support person: the app drops every two-person screen.
+  function isSolo() {
+    return !String(state.setup.supportName || "").trim();
+  }
+
+  // The setup code carries only what the support person needs. Worksheets, ladder and logs never go in it.
+  function makeShareCode() {
+    const s = state.setup;
+    const share = {
+      t: APP, myName: s.myName, supportName: s.supportName, pronoun: s.pronoun, startDate: s.startDate,
+      checkinTime: s.checkinTime, loopWord: s.loopWord, flashWord: s.flashWord,
+      askAgainWords: s.askAgainWords, moreOf: s.moreOf,
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(share))));
+  }
+
+  function applyShareCode(code) {
+    const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (data.t !== APP) throw new Error("Not a Tandem setup code");
+    update(st => {
+      for (const k of ["myName", "supportName", "pronoun", "startDate", "checkinTime", "loopWord", "flashWord", "askAgainWords", "moreOf"]) {
+        if (k in data) st.setup[k] = data[k];
+      }
+      st.setup.done = true;
+    });
+  }
+
+  function backupText() {
+    return JSON.stringify(state);
+  }
+
+  function restoreBackup(text) {
+    const data = JSON.parse(text);
+    if (data.app !== APP || data.version !== 1) throw new Error("Not a Tandem backup");
+    state = merge(defaults(), data);
+    update(() => {});
+  }
+  return { getState, update, onChange, day, isSolo, makeShareCode, applyShareCode, backupText, restoreBackup };
+})();
+
+/* ---- js/views/welcome.js ---- */
+const __m_js_views_welcome_js = (() => {
+  // First screen: who is using the app right now.
+
+  const { h, toast } = __m_js_util_js;
+  const { getState, applyShareCode } = __m_js_store_js;
+
+  function isIOS() {
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  // The hosted-link build defines window.tandemSave (see make_artifact.py); the plain file doesn't, so no card.
+  // A downloaded file is awkward on iPhone, so there the card explains the home-screen shortcut instead.
+  function saveCard() {
+    if (typeof window.tandemSave !== "function") return null;
+    if (isIOS()) {
+      return h("div", { class: "card" },
+        h("h3", {}, "Put it on your home screen"),
+        h("p", {}, "In Safari, tap the Share button, then Add to Home Screen. It opens like an app from then on."),
+        h("p", { class: "muted" }, "Your plan is saved in this browser, on this phone. Now and then, open Settings, tap Copy backup, and paste it into Notes, so clearing the browser doesn't lose it."));
+    }
+    return h("div", { class: "card" },
+      h("h3", {}, "Keep a copy"),
+      h("p", { class: "muted" }, "Save Tandem to this device as one file. It opens offline from then on and doesn't need this link."),
+      h("button", {
+        class: "btn block", onclick: async () => {
+          try { await window.tandemSave(); toast("Saved"); }
+          catch (err) { toast(err && err.code === "declined" ? "Not saved" : "Saving isn't available in this view"); }
+        },
+      }, "Save a copy"));
+  }
+
+  function render(ctx) {
+    const st = getState();
+    const me = st.setup.myName || "Me";
+    const supportName = st.setup.supportName || "Support person";
+    let code = "";
+    const err = h("p", { class: "muted", role: "alert" });
+
+    const pasteBox = h("div", { class: "card", hidden: true },
+      h("h3", {}, "Paste the setup code"),
+      h("p", { class: "muted" }, "The person you're supporting can copy it from Settings on their side. It carries only the things you need: names, signal words, the words to use, and the check-in time."),
+      h("textarea", { "aria-label": "Setup code", oninput: e => { code = e.target.value; } }),
+      err,
+      h("button", {
+        class: "btn primary block", onclick: () => {
+          try { applyShareCode(code); ctx.go("support/today"); }
+          catch { err.textContent = "That code didn't work. Copy it again from Settings on their side."; }
+        },
+      }, "Use this code"),
+    );
+
+    // A device that finished setup with nobody supporting only shows the first tile.
+    const showSupport = !st.setup.done || !ctx.solo;
+
+    return h("div", { class: "stack" },
+      h("div", {},
+        h("h1", {}, "Tandem"),
+        h("p", { class: "muted" }, "An 8-week plan for OCD and complex PTSD, one step at a time. Use it on your own, or with someone who supports you."),
+      ),
+      h("p", { class: "eyebrow" }, showSupport ? "Who's using it right now?" : "Your plan"),
+      h("button", { class: "tile", style: "width:100%", onclick: () => ctx.go("me/today") },
+        h("strong", {}, st.setup.done ? me : "I'm doing the plan"),
+        h("span", {}, st.setup.done ? "Your plan, tools and worksheets" : "Start here: a few setup questions first")),
+      showSupport ? h("button", {
+        class: "tile", style: "width:100%", onclick: () => {
+          if (st.setup.done && !ctx.solo) ctx.go("support/today");
+          else pasteBox.hidden = false;
+        },
+      }, h("strong", {}, st.setup.done ? supportName : "I'm supporting someone"),
+      h("span", {}, st.setup.done ? "How to support " + me + ", one week at a time" : "Paste the setup code they give you")) : null,
+      pasteBox,
+      saveCard(),
+      h("p", { class: "muted" }, "Everything stays on this device. Nothing is sent anywhere."),
+    );
+  }
+  return { render };
+})();
+
+/* ---- js/views/setup.js ---- */
+const __m_js_views_setup_js = (() => {
+  // First-run setup (one question per screen) and the Settings page.
+
+  const { h, todayKey, hashPin, toast } = __m_js_util_js;
+  const { getState, update, makeShareCode, backupText, restoreBackup, isSolo } = __m_js_store_js;
+
+  let step = 0;
+
+  function field(label, hint, input) {
+    return h("div", {}, h("label", {}, label, hint ? h("div", { class: "hint" }, hint) : null), input);
+  }
+
+  function text(key, attrs = {}) {
+    return h("input", {
+      type: "text", value: getState().setup[key] || "", ...attrs,
+      oninput: e => update(s => { s.setup[key] = e.target.value; }, { silent: true }),
+    });
+  }
+
+  function pronounSelect() {
+    const sel = h("select", { onchange: e => update(s => { s.setup.pronoun = e.target.value; }, { silent: true }) },
+      ...[["they", "they / them"], ["she", "she / her"], ["he", "he / him"]].map(([v, l]) =>
+        h("option", { value: v, selected: getState().setup.pronoun === v ? "" : null }, l)));
+    return sel;
+  }
+
+  function moreOfInputs() {
+    return h("div", { class: "stack" }, ...[0, 1, 2].map(i => h("input", {
+      type: "text", value: getState().setup.moreOf[i] || "", placeholder: "I'd like you to...",
+      "aria-label": "More of, line " + (i + 1),
+      oninput: e => update(s => { s.setup.moreOf[i] = e.target.value; }, { silent: true }),
+    })));
+  }
+
+  function pinInput() {
+    return h("input", {
+      type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Leave blank for no PIN",
+      oninput: e => update(s => { s.setup.pinHash = e.target.value ? hashPin(e.target.value) : ""; }, { silent: true }),
+    });
+  }
+
+  // Screens that only make sense with a support person are left out when there isn't one.
+  function wizardSteps(ctx) {
+    const solo = isSolo();
+    const all = [
+      () => h("div", { class: "stack" },
+        h("h1", {}, "Let's set this up"),
+        h("p", {}, "A few questions, one at a time. You can change any answer later in Settings."),
+        field("Your name", null, text("myName")),
+        field("A support person's name (optional)", "Someone close who'll help along the way. They get their own short side of the app. Leave this blank to do it on your own; you can add them any time in Settings.", text("supportName")),
+      ),
+      solo ? null : () => h("div", { class: "stack" },
+        h("h2", {}, "How should their side refer to you?"),
+        field("Pronouns", "Their pages use this when they talk about you.", pronounSelect()),
+      ),
+      () => {
+        if (!getState().setup.startDate) update(s => { s.setup.startDate = todayKey(); }, { silent: true });
+        return h("div", { class: "stack" },
+          h("h2", {}, "When does week 1 start?"),
+          h("p", { class: "muted" }, "Today is fine. The Today tab moves to the next week every 7 days from this date."),
+          field("Start date", null, text("startDate", { type: "date" })),
+        );
+      },
+      () => h("div", { class: "stack" },
+        h("h2", {}, "Your daily window"),
+        h("p", {}, "One fixed time a day for anything to do with the main worry. Outside it, you say \"not now, at [time].\" Pick a time well before bed."),
+        field("Window time", null, text("windowTime", { type: "time" })),
+      ),
+      () => h("div", { class: "stack" },
+        h("h2", {}, "Weekly check-in"),
+        h("p", {}, solo
+          ? "15 minutes, same time every week, on your own. The Check-in tab walks you through it."
+          : "15 minutes, same time every week, with your support person. The Together tab walks you both through it."),
+        field("Day and time", "For example: Sunday 7pm", text("checkinTime")),
+      ),
+      solo ? null : () => h("div", { class: "stack" },
+        h("h2", {}, "Two signal words"),
+        h("p", {}, "Short words you can say when it's hard to explain. Their side shows what each one means for them."),
+        field("\"I'm in the loop\"", "They stay close and respond to you, not the question.", text("loopWord")),
+        field("\"I'm in a flashback\"", "They stop, comfort you, and help you ground.", text("flashWord")),
+      ),
+      solo ? null : () => h("div", { class: "stack" },
+        h("h2", {}, "What you'd like more of"),
+        h("p", {}, "These show on their side. Write them as asks they can act on. You can leave them blank and add them later."),
+        moreOfInputs(),
+      ),
+      () => h("div", { class: "stack" },
+        h("h2", {}, "A light lock for your side"),
+        h("p", {}, "If you share this device, a PIN keeps your worksheets out of a casual glance. It isn't strong security. The Calm button never asks for it."),
+        field("PIN", null, pinInput()),
+      ),
+      () => h("div", { class: "stack" },
+        h("h1", {}, "You're set up"),
+        h("p", {}, ctx.sub("The Today tab shows this week's steps. Each step has a button that takes you to what it needs.")),
+        solo ? null : h("div", { class: "card" },
+          h("h3", {}, ctx.sub("Giving {SUP} their side")),
+          h("p", {}, "Same device: they tap their name on the first screen. Their own phone: send them the link or the file, have them open it, and paste the setup code from Settings."),
+        ),
+      ),
+    ];
+    return all.filter(Boolean);
+  }
+
+  function renderWizard(ctx) {
+    const steps = wizardSteps(ctx);
+    step = Math.min(step, steps.length - 1);
+    const last = step === steps.length - 1;
+    return h("div", { class: "stack" },
+      h("div", { class: "steps-dots", "aria-label": `Step ${step + 1} of ${steps.length}` }, ...steps.map((_, i) => h("i", { class: i === step ? "on" : "" }))),
+      steps[step](),
+      h("div", { class: "row" },
+        step > 0 ? h("button", { class: "btn", onclick: () => { step--; ctx.go("me/today"); update(() => {}); } }, "Back") : null,
+        h("button", {
+          class: "btn primary", onclick: () => {
+            if (last) { update(s => { s.setup.done = true; }); step = 0; ctx.go("me/today"); }
+            else { step++; update(() => {}); }
+          },
+        }, last ? "Go to Today" : "Next"),
+      ),
+    );
+  }
+
+  function renderSettings(ctx) {
+    const st = getState();
+    const isMe = ctx.route.who === "me";
+    const solo = isSolo();
+    const code = isMe && !solo ? makeShareCode() : "";
+    let restoreText = "";
+
+    const shareCard = isMe && !solo ? h("div", { class: "card" },
+      h("h3", {}, "Setup code for your support person's phone"),
+      h("p", { class: "muted" }, "Only names, signal words, the words to use, your \"more of\" lines and the check-in time. Never your worksheets, ladder or logs."),
+      h("textarea", { readonly: true, value: code, "aria-label": "Setup code" }),
+      h("button", {
+        class: "btn block", onclick: async () => {
+          try { await navigator.clipboard.writeText(code); toast("Copied"); } catch { toast("Select the text and copy it"); }
+        },
+      }, "Copy code"),
+    ) : null;
+
+    return h("div", { class: "stack" },
+      h("h1", {}, "Settings"),
+      isMe ? h("div", { class: "card stack" },
+        field("Your name", null, text("myName")),
+        field("Support person's name", "Optional. Add a name and the support side, signal words and Together tab appear. Clear it to go back to doing this on your own.", text("supportName")),
+        solo ? null : field("How their side refers to you", null, pronounSelect()),
+        field("Week 1 start date", null, text("startDate", { type: "date" })),
+        field("Daily window time", null, text("windowTime", { type: "time" })),
+        field("Weekly check-in", null, text("checkinTime")),
+        field("Decision date (optional)", "A day to decide a real open question you keep going round on, with what you know by then.", text("decisionDate", { type: "date" })),
+        solo ? null : field("\"I'm in the loop\" word", null, text("loopWord")),
+        solo ? null : field("\"I'm in a flashback\" word", null, text("flashWord")),
+        solo ? null : field("What you say instead of asking again", null, text("askAgainWords")),
+        solo ? null : field("What you'd like more of", "Shows on their side.", moreOfInputs()),
+        field("PIN for your side", st.setup.pinHash ? "A PIN is set. Type a new one to change it, or clear it." : "No PIN set.", pinInput()),
+        h("button", { class: "btn primary block", onclick: () => { update(s => { s.setup.done = true; }); toast("Saved"); } }, "Save"),
+      ) : h("p", { class: "muted" }, "Names and words are set on " + ctx.sub("{ME}") + "'s side."),
+      shareCard,
+      h("div", { class: "card" },
+        h("h3", {}, "Backup"),
+        h("p", { class: "muted" }, "Everything on this device as text. Keep it somewhere private; it includes worksheets."),
+        h("button", {
+          class: "btn block", onclick: async () => {
+            try { await navigator.clipboard.writeText(backupText()); toast("Backup copied"); } catch { toast("Couldn't copy"); }
+          },
+        }, "Copy backup"),
+        h("label", {}, "Restore from a backup"),
+        h("textarea", { oninput: e => { restoreText = e.target.value; }, "aria-label": "Backup text" }),
+        h("button", {
+          class: "btn block", onclick: () => {
+            try { restoreBackup(restoreText); toast("Restored"); } catch { toast("That backup didn't load"); }
+          },
+        }, "Restore"),
+      ),
+    );
+  }
+  return { renderWizard, renderSettings };
+})();
+
+/* ---- data/weeks.js ---- */
+const __m_data_weeks_js = (() => {
+  // Week-by-week steps. `go` opens the page that step needs:
+  // learn:<id> · tool:<id> · sheet:<id> · together:<id> · calm · settings
+  //
+  // Step flags: `sup: true` shows the step only when a support person is set up; `solo` replaces the text
+  // when there isn't one.
+
+  const MY_WEEKS = [
+    {
+      focus: "Learn the loop and get set up",
+      steps: [
+        { t: "Read how this works", go: "learn:start" },
+        { t: "Read the OCD loop", go: "learn:loop" },
+        { t: "Read mapping your OCD", go: "learn:map" },
+        { t: "Start Worksheets A, B and C (notice only, change nothing yet)", go: "sheet:A" },
+        { t: "Pick your daily window time and use the Window timer", go: "tool:window" },
+        { t: "Set a fixed wake-up time", go: "learn:body" },
+        { t: "Install PTSD Coach and CPT Coach (free)", go: "learn:cptsd" },
+        { t: "Give {SUP} their side of the app (Settings has the setup code)", go: "settings", sup: true },
+      ],
+    },
+    {
+      focus: "Build your ladder",
+      steps: [
+        { t: "Finish Worksheets A, B and C", go: "sheet:A" },
+        { t: "Read building the ladder", go: "learn:ladder" },
+        { t: "Build your ladder", go: "tool:ladder" },
+        { t: "Read the rest of the day (response prevention)", go: "learn:rp" },
+        { t: "Practise grounding once a day while calm", go: "calm" },
+        { t: "First weekly check-in with {SUP}", solo: "First weekly check-in", go: "together:checkin" },
+        { t: "Optional: set a decision date in Settings if one big question keeps looping", go: "settings" },
+      ],
+    },
+    {
+      focus: "First exposures",
+      steps: [
+        { t: "Read doing an exposure", go: "learn:exposure" },
+        { t: "Daily exposure on a rung around 30–40", go: "tool:exposure" },
+        { t: "Use the Delay timer on one compulsion", go: "tool:delay" },
+        { t: "Window drops to 20 minutes, or skip one day", go: "tool:window" },
+        { t: "Daily movement and daylight", go: "tool:daily" },
+        { t: "Weekly check-in", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "Keep climbing, steady the alarm",
+      steps: [
+        { t: "Daily exposure, next rung when the last is under 25", go: "tool:exposure" },
+        { t: "Log each day's urges: delayed, skipped, gave in", go: "tool:daily" },
+        { t: "Read emotional flashbacks and practise the steps", go: "learn:cptsd" },
+        { t: "Weekly check-in", go: "together:checkin" },
+        { t: "Weekly 10-minute talk with {SUP}", go: "together:talk", sup: true },
+      ],
+    },
+    {
+      focus: "Harder rungs and imaginal exposure",
+      steps: [
+        { t: "Ladder: rungs in the 50s", go: "tool:exposure" },
+        { t: "Read imaginal exposure", go: "learn:imaginal" },
+        { t: "Write your first script and run it daily", go: "tool:script" },
+        { t: "Window: 15 minutes, skip two days a week", go: "tool:window" },
+        { t: "First stuck point (Worksheet H)", go: "sheet:H" },
+        { t: "Weekly check-in", go: "together:checkin" },
+        { t: "Weekly 10-minute talk", go: "together:talk", sup: true },
+      ],
+    },
+    {
+      focus: "Mental compulsions",
+      steps: [
+        { t: "Ladder: rungs in the 60s", go: "tool:exposure" },
+        { t: "Work on mental reviewing on purpose", go: "learn:rp" },
+        { t: "Read thinking traps; use Worksheet G", go: "learn:traps" },
+        { t: "Second stuck point", go: "sheet:H" },
+        { t: "Look at Progress: compare with week 4", go: "tool:progress" },
+        { t: "Weekly check-in", go: "together:checkin" },
+        { t: "Weekly 10-minute talk", go: "together:talk", sup: true },
+      ],
+    },
+    {
+      focus: "Near the top",
+      steps: [
+        { t: "Ladder: rungs in the 70s and up", go: "tool:exposure" },
+        { t: "Write a harder script", go: "tool:script" },
+        { t: "Window: 10 minutes, or set days only", go: "tool:window" },
+        { t: "Third stuck point", go: "sheet:H" },
+        { t: "Weekly check-in", go: "together:checkin" },
+        { t: "Weekly 10-minute talk", go: "together:talk", sup: true },
+      ],
+    },
+    {
+      focus: "Look back, plan ahead",
+      steps: [
+        { t: "Top of the ladder", go: "tool:exposure" },
+        { t: "Decision date, if you set one: decide with what you know now, rather than waiting for more", go: "settings" },
+        { t: "Look back over Progress: what's lower, what's still high", go: "tool:progress" },
+        { t: "Plan for after: one exposure a week, and any low-cost sessions", go: "learn:stuck" },
+        { t: "Week-8 check-in: look back at all 8 weeks", go: "together:checkin" },
+      ],
+    },
+  ];
+
+  const SUPPORT_WEEKS = [
+    {
+      focus: "Get the basics",
+      steps: [
+        { t: "Read the 30-second version", go: "learn:short" },
+        { t: "Read your part (the 4 steps)", go: "learn:part" },
+        { t: "Read this goes both ways", go: "learn:both" },
+        { t: "Do the reminders setup", go: "learn:phone" },
+        { t: "Practise the 4 steps once, on anything {ME} tells you", go: "learn:part" },
+      ],
+    },
+    {
+      focus: "Repeat questions and signal words",
+      steps: [
+        { t: "Read when the same question comes back", go: "learn:again" },
+        { t: "Learn the two signal words (shown on Today)", go: null },
+        { t: "Read when it's a flashback", go: "learn:flash" },
+        { t: "First weekly check-in", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "Turning toward {ME}",
+      steps: [
+        { t: "Read turning toward {ME}", go: "learn:toward" },
+        { t: "Daily phone-free time (use the timer)", go: "tool:phonefree" },
+        { t: "{ME} starts practice exercises: expect more anxiety for a while", go: null },
+        { t: "Use the 4 steps at least once a day", go: "learn:part" },
+        { t: "Weekly check-in", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "The weekly talk",
+      steps: [
+        { t: "Read the weekly 10-minute talk, at the end of turning toward {ME}", go: "learn:toward" },
+        { t: "First weekly 10-minute talk", go: "together:talk" },
+        { t: "Ask {ME}: \"Is there anything I do that makes you feel shut out?\" Listen; don't defend", go: null },
+        { t: "Weekly check-in", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "More patience, more closeness",
+      steps: [
+        { t: "The exercises get harder this week. Stay close", go: null },
+        { t: "Read things to avoid, and slips", go: "learn:avoid" },
+        { t: "Weekly check-in and talk", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "Notice what's better",
+      steps: [
+        { t: "Tell {ME} one thing that's got better", go: null },
+        { t: "Read looking after yourself", go: "learn:self" },
+        { t: "Weekly check-in and talk", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "Keep going",
+      steps: [
+        { t: "Nothing new this week. Phone-free time, the 4 steps, stay close", go: "tool:phonefree" },
+        { t: "Weekly check-in and talk", go: "together:checkin" },
+      ],
+    },
+    {
+      focus: "Look back together",
+      steps: [
+        { t: "Week-8 check-in: what helped, what didn't", go: "together:checkin" },
+        { t: "Decide together what to keep doing", go: null },
+        { t: "Think about whether you want a plan of your own", go: "learn:both" },
+      ],
+    },
+  ];
+
+  // Example rungs by theme. [rating, situation]. The Ladder tool loads one set at a time.
+  const LADDER_EXAMPLES = {
+    checking: {
+      label: "Checking (doors, stove, locks, messages)",
+      rungs: [
+        [20, "Leave my phone in another room for 30 minutes"],
+        [25, "Lock the door once, walk away, and don't go back to test it"],
+        [30, "Check the stove once, not three times"],
+        [35, "Leave the house without checking that everything is off"],
+        [40, "Delay a check for 15 minutes after the urge hits"],
+        [45, "Take a photo of nothing and don't look back at it for the day"],
+        [50, "Leave the house, then stay out an hour without going back or texting someone to check"],
+        [60, "Skip my daily checking window once"],
+        [70, "Leave for the day without checking anything, and don't ask anyone to check for me"],
+        [80, "Skip my window two days in a row"],
+        [90, "Three days without any checking routine"],
+        [100, "A week without checking, asking, or mentally reviewing"],
+      ],
+    },
+    washing: {
+      label: "Washing and contamination",
+      rungs: [
+        [20, "Touch a door handle and wait 5 minutes before washing"],
+        [25, "Wash hands once for 20 seconds, not twice"],
+        [30, "Touch a doorknob in a shop, then touch my phone"],
+        [35, "Sit on a public bench and don't clean my clothes after"],
+        [40, "Touch a shopping trolley handle, then eat without washing"],
+        [50, "Put a phone that was in a public place on a table where I eat"],
+        [55, "Use a public bathroom and wash only once, briefly"],
+        [65, "Touch the bathroom door handle on the way out and don't wash for 30 minutes"],
+        [75, "Handle money, then touch my face, without washing for an hour"],
+        [85, "Come home and sit on my bed in my outside clothes"],
+        [100, "A day with only my normal washing, and no cleaning after anything I touched"],
+      ],
+    },
+    reassurance: {
+      label: "Reassurance and mental reviewing",
+      rungs: [
+        [20, "Wait 15 minutes before asking the question I want to ask"],
+        [25, "Catch a mental replay and stop it halfway, on purpose"],
+        [30, "Don't reread a conversation I've already reviewed today"],
+        [35, "Say \"I'm wanting to ask again\" instead of asking the same question twice"],
+        [40, "Don't search online about it for one day"],
+        [45, "Close a record, app or message thread halfway through, without finishing"],
+        [50, "Don't ask a repeat question for a whole day"],
+        [55, "Notice a detail that bothers me and don't look into it until my window"],
+        [60, "Don't talk it over with a friend or an AI chatbot for 3 days"],
+        [65, "Say out loud: \"I might never know for sure.\" Leave it there"],
+        [70, "Read my imaginal script once without reviewing anything after"],
+        [80, "Notice a detail that bothers me and never look into it"],
+        [90, "Three days without reassurance from anyone, anything, or my own head"],
+        [100, "A week without asking, searching, or mentally reviewing"],
+      ],
+    },
+    thoughts: {
+      label: "Unwanted thoughts and \"what if I'm the kind of person who...\"",
+      rungs: [
+        [20, "Write the thought down once and leave the page on the table for an hour"],
+        [25, "Let the thought pass through while I do the dishes, without arguing with it"],
+        [30, "Say \"I'm having the thought that...\" in front of the thought, out loud"],
+        [35, "Read the thought written in my own handwriting without adding \"but I'd never\""],
+        [40, "Sit with the thought for 10 minutes without trying to prove it wrong"],
+        [50, "Write the thought in a short story, and read it once"],
+        [55, "Be near the thing it's about, with no safety moves"],
+        [65, "Read my story aloud for 15 minutes, daily"],
+        [75, "Say \"Maybe it's true, maybe it isn't, and I'll live my day\" and mean it"],
+        [85, "Record the story and listen to it for 30 minutes"],
+        [100, "A day with the thought around and no avoiding, checking, or arguing"],
+      ],
+    },
+  };
+
+  const WINDOW_MINUTES = [30, 30, 30, 20, 20, 15, 15, 10, 10, 10];
+  return { MY_WEEKS, SUPPORT_WEEKS, LADDER_EXAMPLES, WINDOW_MINUTES };
+})();
+
+/* ---- js/views/today.js ---- */
+const __m_js_views_today_js = (() => {
+  // The Today tab: this week's steps, plus the things used every day.
+
+  const { h, niceDate, todayKey } = __m_js_util_js;
+  const { getState, update } = __m_js_store_js;
+  const { MY_WEEKS, SUPPORT_WEEKS } = __m_data_weeks_js;
+
+  function weekHeader(ctx, weeks) {
+    const st = getState();
+    const w = ctx.week;
+    if (w === 0) {
+      return h("div", { class: "card" },
+        h("p", { class: "eyebrow" }, "Before week 1"),
+        h("h2", {}, st.setup.startDate ? "Week 1 starts " + niceDate(st.setup.startDate) : "No start date yet"),
+        h("p", { class: "muted" }, "The steps below are week 1's, so you can look ahead."));
+    }
+    if (w > weeks.length) {
+      return h("div", { class: "card" },
+        h("p", { class: "eyebrow" }, "After week 8"),
+        h("h2", {}, "Keep what works"),
+        h("p", {}, "One exposure a week, the daily window if you still need it, the weekly check-in. Week 8's steps are below if any are left."));
+    }
+    return h("div", {},
+      h("p", { class: "eyebrow" }, `Week ${w} of ${weeks.length}`),
+      h("h1", {}, ctx.sub(weeks[w - 1].focus)));
+  }
+
+  // A step can be tied to having a support person (`sup`) or word itself differently on your own (`solo`).
+  function visibleSteps(ctx, weeks, idx) {
+    return weeks[idx].steps
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => !(s.sup && ctx.solo))
+      .map(({ s, i }) => ({ text: ctx.solo && s.solo ? s.solo : s.t, go: s.go, i }));
+  }
+
+  function checklist(ctx, who, weeks) {
+    const st = getState();
+    const idx = Math.min(Math.max(ctx.week, 1), weeks.length) - 1;
+    const ticks = st[who].ticks;
+    const steps = visibleSteps(ctx, weeks, idx);
+    const items = steps.map(({ text, go, i }) => {
+      const key = `w${idx + 1}:${i}`;
+      const done = !!ticks[key];
+      const path = ctx.stepPath(who, go);
+      return h("li", {},
+        h("input", {
+          type: "checkbox", checked: done, "aria-label": ctx.sub(text),
+          onchange: e => update(x => { x[who].ticks[key] = e.target.checked; }),
+        }),
+        h("span", { class: done ? "done" : "" }, ctx.sub(text)),
+        path ? h("button", { class: "btn small go", onclick: () => ctx.go(path) }, "Open") : null,
+      );
+    });
+    const doneCount = steps.filter(({ i }) => ticks[`w${idx + 1}:${i}`]).length;
+    return h("div", { class: "card" },
+      h("div", { class: "row" }, h("h3", {}, "This week"), h("span", { class: "muted", style: "flex:0 0 auto" }, `${doneCount} of ${steps.length}`)),
+      h("ul", { class: "checklist" }, items));
+  }
+
+  function tile(title, sub, onclick) {
+    return h("button", { class: "tile", onclick }, h("strong", {}, title), h("span", {}, sub));
+  }
+
+  function renderMe(ctx) {
+    const st = getState();
+    const s = st.setup;
+    const d = st.me.daily[todayKey()];
+    const extras = [];
+    if (s.decisionDate) extras.push(h("p", { class: "muted" }, "Decision date: " + niceDate(s.decisionDate)));
+    if (st.supportHelps && !ctx.solo) {
+      extras.push(h("div", { class: "card" },
+        h("p", { class: "eyebrow" }, ctx.sub("What would help {SUP} most")),
+        h("p", {}, st.supportHelps)));
+    }
+
+    return h("div", { class: "stack" },
+      weekHeader(ctx, MY_WEEKS),
+      checklist(ctx, "me", MY_WEEKS),
+      h("p", { class: "eyebrow" }, "Every day"),
+      h("div", { class: "tile-grid" },
+        ctx.week >= 3 ? tile("Exposure", "Today's practice, with a timer", () => ctx.go("me/tools/exposure")) : null,
+        tile("Window", s.windowTime ? "Your time: " + s.windowTime : "Set your daily window", () => ctx.go("me/tools/window")),
+        tile("Delay an urge", "5, 15, 30 or 60 minutes", () => ctx.go("me/tools/delay")),
+        tile("Today's log", d ? "Started for today" : "Two minutes at night", () => ctx.go("me/tools/daily")),
+        tile("Calm", "Grounding and breathing", () => ctx.go("me/calm")),
+      ),
+      ...extras,
+    );
+  }
+
+  function renderSupport(ctx) {
+    const s = getState().setup;
+    return h("div", { class: "stack" },
+      weekHeader(ctx, SUPPORT_WEEKS),
+      h("div", { class: "card accent" },
+        h("p", { class: "eyebrow" }, "Today"),
+        h("p", { class: "say" }, ctx.sub("Phone down. Ask how {ME}'s doing. Listen.")),
+      ),
+      h("button", { class: "btn primary block", onclick: () => ctx.go("support/tools/again") }, ctx.sub("{ME} wants to ask again")),
+      h("button", { class: "btn warm block", onclick: () => ctx.go("support/calm") }, ctx.sub("{ME} is in a flashback")),
+      h("button", { class: "btn block", onclick: () => ctx.go("support/tools/phonefree") }, "Phone-free time"),
+      checklist(ctx, "support", SUPPORT_WEEKS),
+      h("div", { class: "card" },
+        h("h3", {}, "Signal words"),
+        h("p", {}, h("strong", {}, s.loopWord || "(not set yet)"), ctx.sub(" means {ME} is in the loop: stay close, respond to {ME}, not the question.")),
+        h("p", {}, h("strong", {}, s.flashWord || "(not set yet)"), ctx.sub(" means a flashback: stop, comfort, help {them} ground.")),
+        s.checkinTime ? h("p", { class: "muted" }, "Weekly check-in: " + s.checkinTime) : null,
+      ),
+    );
+  }
+  return { renderMe, renderSupport };
+})();
+
+/* ---- js/md.js ---- */
+const __m_js_md_js = (() => {
+  // Tiny Markdown renderer for the guide text: headings, paragraphs, bold, italic,
+  // bullet and numbered lists (one level of nesting), tables and block quotes.
+
+  const { esc } = __m_js_util_js;
+
+  function inline(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+
+  function renderList(lines, start) {
+    const ordered = /^\d+\.\s/.test(lines[start].trim());
+    const tag = ordered ? "ol" : "ul";
+    let html = `<${tag}>`;
+    let i = start;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) break;
+      const top = /^(\d+\.|-)\s+(.*)$/.exec(line);
+      if (top) {
+        html += `<li>${inline(top[2])}`;
+        i++;
+        const subs = [];
+        while (i < lines.length && /^\s{2,}(\d+\.|-)\s+/.test(lines[i])) subs.push(lines[i++].trim());
+        if (subs.length) html += renderList(subs, 0).html;
+        html += "</li>";
+      } else break;
+    }
+    return { html: html + `</${tag}>`, next: i };
+  }
+
+  // build.py indents every module line, template text included; strip the shared indent.
+  function dedent(src) {
+    const lines = src.replace(/\r/g, "").split("\n");
+    const indents = lines.filter(l => l.trim()).map(l => /^ */.exec(l)[0].length);
+    const common = indents.length ? Math.min(...indents) : 0;
+    return common ? lines.map(l => l.slice(Math.min(common, /^ */.exec(l)[0].length))).join("\n") : lines.join("\n");
+  }
+
+  function md(src) {
+    const lines = src.replace(/\r/g, "").split("\n");
+    let html = "";
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      const head = /^(#{2,3})\s+(.*)$/.exec(line);
+      if (head) {
+        const lvl = head[1].length;
+        html += `<h${lvl}>${inline(head[2])}</h${lvl}>`;
+        i++;
+        continue;
+      }
+      if (/^(\d+\.|-)\s+/.test(line)) {
+        const r = renderList(lines, i);
+        html += r.html;
+        i = r.next;
+        continue;
+      }
+      if (line.startsWith(">")) {
+        const buf = [];
+        while (i < lines.length && lines[i].startsWith(">")) buf.push(lines[i++].replace(/^>\s?/, ""));
+        html += `<blockquote>${inline(buf.join(" "))}</blockquote>`;
+        continue;
+      }
+      if (line.startsWith("|")) {
+        const rows = [];
+        while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+        const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+        const headRow = cells(rows[0]);
+        const body = rows.slice(2).map(cells);
+        html += `<div class="table-scroll"><table><thead><tr>${headRow.map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`;
+        html += body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("");
+        html += "</tbody></table></div>";
+        continue;
+      }
+      const buf = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{2,3}\s|\d+\.\s|-\s|>|\|)/.test(lines[i])) buf.push(lines[i++]);
+      html += `<p>${inline(buf.join(" "))}</p>`;
+    }
+    return html;
+  }
+  return { dedent, md };
+})();
+
+/* ---- data/my-guide.js ---- */
+const __m_data_my_guide_js = (() => {
+  // The reading for the person doing the plan. Worksheets, the ladder and the schedule are interactive
+  // in the app, so they are not repeated here.
+  //
+  // Tokens: {SUP} support person's name. Page flag `sup: true` hides the page when nobody is set up as a
+  // support person. A line that starts with `~sup ` is kept only when there is a support person; `~solo `
+  // only when there isn't. See learn.js.
+
+  const MY_GUIDE = [
+    {
+      id: "start",
+      title: "How this works",
+      blurb: "The 8 weeks at a glance",
+      md: `
+  This is an 8-week plan you can do at home for OCD and complex PTSD (CPTSD). If only one of the two fits you, use the parts that do and skip the rest. It uses the same methods therapists use: exposure and response prevention (ERP) for OCD, and the skills-first approach used for CPTSD, with pieces from cognitive processing therapy (CPT) and EMDR self-help.
+
+  It is written from scratch, not copied from any book. *Getting Over OCD* (Jonathan Abramowitz), *The OCD Workbook* (Bruce Hyman and Cherry Pedrick) and *Getting Past Your Past* (Francine Shapiro) go deeper if you can get them; libraries usually carry them.
+
+  **The shape of the 8 weeks:**
+
+  1. **Weeks 1–2:** learn the loop, map your OCD, build your ladder, start the daily window, set up the calming skills.
+  2. **Weeks 3–4:** first exposures from the bottom of the ladder, shrink the window, practise grounding.
+  3. **Weeks 5–6:** move up the ladder, add imaginal exposure, start the stuck-point worksheets.
+  4. **Weeks 7–8:** top of the ladder, a plan for after.
+
+  ~solo **On your own or with someone:** you can do all of this alone. If someone close to you wants to help, add their name in Settings. They get their own short side of the app, and the Check-in tab becomes a weekly check-in for both of you.
+  ~sup **With {SUP}:** {SUP} has their own short side of this app, and the Together tab runs a weekly check-in for both of you.
+
+  **How the app walks you through it:** the Today tab shows this week's steps. Each step has a button that opens the reading, worksheet or tool it needs. The Calm button at the top is there any time.
+
+  **What it can't do:** it can't adjust itself to you the way a therapist can, and it isn't a diagnosis. "Setbacks and getting stuck" says what to do if you stall.`,
+    },
+    {
+      id: "loop",
+      title: "The OCD loop",
+      blurb: "Why doing the compulsion makes it stronger",
+      md: `
+  OCD keeps going because the thing that brings relief is the same thing that makes it stronger.
+
+  1. **Trigger.** Something happens or you notice something: a door you can't remember locking, a doorknob, a stray thought, a late reply, even a quiet day.
+  2. **Scary thought.** A "what if" arrives with a feeling of urgency, as if it has to be settled now.
+  3. **Anxiety.** Discomfort rises and feels like it will keep rising.
+  4. **Compulsion.** You do something to make it stop: check, wash, review, ask, repeat, analyse, avoid.
+  5. **Relief.** The anxiety drops, for a while.
+  6. **The lesson.** Your brain files it as "that thought was dangerous, and what I did saved me." The next trigger hits sooner and harder.
+
+  **Why ERP works.** If you don't do the compulsion, the anxiety still comes down on its own. It peaks and fades, usually within 20 to 45 minutes. Each time, your brain learns a new lesson: "I can feel this, and nothing has to be done."
+
+  **Three things to hold onto:**
+
+  - **The goal isn't to stop the thoughts.** It's to change what you do when they arrive.
+  - **The goal isn't certainty.** Nothing gives 100%. Living with "maybe" is the skill.
+  - **The goal isn't to feel calm during exposures.** Anxiety during an exposure means it's working.
+
+  **How CPTSD fits in.** When the alarm was set by real past harm, checking can feel like protection rather than a habit. Both can be true: it protected you once, and it keeps the loop running now.
+
+  **Real concerns versus the loop.** ERP works on the checking pattern, not on whether a worry is true. Real concerns still get a lane: the weekly check-in, and, if one big question keeps looping, a decision date you set in Settings.`,
+    },
+    {
+      id: "map",
+      title: "Mapping your OCD",
+      blurb: "Notice before you change",
+      md: `
+  Before you change the loop, get a clear picture of it. Spend three or four days just noticing. Use Worksheets A, B and C in Tools as things come up.
+
+  **Obsessions** are thoughts, images, doubts or urges that show up uninvited and bring anxiety, often starting with "what if." The themes vary a lot from person to person:
+
+  - Contamination, germs, illness
+  - Harm: "what if I hurt someone, or let harm happen?"
+  - Responsibility and mistakes: "what if I left something on, or missed something?"
+  - Unwanted violent, sexual or religious thoughts
+  - Relationships and "is this right?"
+  - Order, symmetry, or things feeling "just right"
+  - Health and body sensations
+  - Morality, identity, and "what kind of person am I?"
+
+  The theme can differ and the loop is the same. An unwanted thought doesn't say anything about you; having it is what OCD does.
+
+  **Compulsions** are what you do to get rid of the anxiety:
+
+  - **Checking:** doors, stoves, locks, phones, messages, records, apps, your own memory.
+  - **Washing and cleaning:** more, or in a set way, than the situation needs.
+  - **Reviewing:** going back over a conversation, an event, a timeline.
+  - ~sup **Reassurance:** asking {SUP}, friends or family, searching online, or asking an AI chatbot to tell you it's fine.
+  - ~solo **Reassurance:** asking friends or family, searching online, or asking an AI chatbot to tell you it's fine.
+  - **Repeating, ordering, counting** until it feels right.
+  - **Mental compulsions:** replaying, analysing, building the case, arguing both sides, mentally "undoing" a thought.
+  - **Avoidance:** staying away from places, topics, objects or times that set it off.
+
+  Mental compulsions count as much as physical ones. They're easy to miss because nobody sees them.
+
+  **When you're done:** look at which compulsions eat the most minutes, which fear sits under most of them, and which triggers come up most. Your ladder gets built from those.`,
+    },
+    {
+      id: "ladder",
+      title: "Building the ladder",
+      blurb: "Easiest to hardest",
+      md: `
+  The ladder is 15 to 20 situations, ranked from easiest to hardest to face without doing the compulsion. You start at the bottom and climb one rung at a time.
+
+  | Rating | What it feels like |
+  | --- | --- |
+  | 0 | Completely calm |
+  | 25 | Noticeable, easy to carry |
+  | 50 | Hard, but you could stay with it |
+  | 75 | Very hard; the urge is loud |
+  | 100 | The worst you can imagine |
+
+  **How to build it:**
+
+  1. For each trigger or compulsion on your worksheets, write a situation where you'd face it *and not do the compulsion*.
+  2. Make versions at different strengths: how long you wait, where you are, how much of it you face.
+  3. Rate each one 0–100.
+  4. Aim for a few at every level, not big jumps.
+  5. If something is a 100 with nothing below it, break it into smaller pieces.
+
+  The Ladder tool has example rungs for four themes: checking, washing and contamination, reassurance and mental reviewing, and unwanted thoughts. Load the set closest to yours, then change the rungs to fit you. Delete the ones that don't apply.
+
+  **Where to start:** the first rung you can face at around 30 to 40.`,
+    },
+    {
+      id: "exposure",
+      title: "Doing an exposure",
+      blurb: "Before, during, after",
+      md: `
+  One exposure a day, 30 to 60 minutes, on the same rung until it drops under 25. That usually takes 3 to 7 days per rung. The Exposure tool walks you through it and asks for your rating every 5 minutes.
+
+  ### Before
+
+  1. Pick the rung and how long.
+  2. Rate how upset you expect to be.
+  3. Decide what you won't do: no checking, washing, asking, reviewing, mental arguing, or distracting yourself on purpose.
+
+  ### During
+
+  1. Face it on purpose. Let the thought be there.
+  2. When the urge comes, name it: "That's the urge to ___." Don't argue with it and don't obey it.
+  3. If your mind starts reassuring you, answer with "Maybe it is, maybe it isn't."
+  4. Stay until the anxiety drops by about half from its peak, or the time is up.
+
+  ### After
+
+  1. No checking, washing or reviewing for at least an hour.
+  2. Note how bad it actually was versus what you expected, and one line on what you learned.
+
+  ### Rules that make it work
+
+  - **Same rung, daily, until it's easy.**
+  - **No hidden safety moves.** Holding the phone "just in case," carrying sanitiser, or planning to check later count as compulsions.
+  - **Spikes are normal** in the first 10 minutes.
+  - **If it never drops,** the rung is too high. Go back one or make it smaller.
+  - **If you do the compulsion,** don't punish yourself. Redo the exposure as soon as you can.`,
+    },
+    {
+      id: "rp",
+      title: "The rest of the day",
+      blurb: "Window, delay, reassurance",
+      md: `
+  Exposures are the practice; response prevention is the other 23 hours. Every compulsion you skip or delay is a small exposure.
+
+  ### The daily window
+
+  One fixed time each day for anything to do with the main worry. The Window timer in Tools sets the length for your week: 30 minutes in weeks 1–2, 20 in weeks 3–4, 15 in weeks 5–6, 10 in weeks 7–8.
+
+  When the urge hits outside it, say "Not now. At [time]," and go back to what you were doing. When the window comes, you may use it but don't have to. When it ends, stop, even mid-thought.
+
+  ### Delay when you can't skip
+
+  Use the Delay timer: 5 minutes, then 15, then 30, then an hour. Often the urge passes before the time is up. You can also **shorten** a compulsion (once instead of three times) or **change** it (a different way, on purpose).
+
+  ### Reassurance
+
+  ~sup Asking for reassurance feeds the loop the same way checking does. That includes asking {SUP}, friends, searching, or asking an AI chatbot to go back over things with you.
+  ~solo Asking for reassurance feeds the loop the same way checking does. That includes asking friends or family, searching, or asking an AI chatbot to go back over things with you.
+
+  - **New question:** it gets a real answer.
+  ~sup - **Same question again, in any wording:** say "I'm wanting to ask again" instead. {SUP} responds to you, not the question, and stays close. If you can't hold back, ask; they answer briefly and kindly.
+  ~solo - **Same question again, in any wording:** don't ask. Tell yourself "I'm wanting to ask again," then delay or ground instead.
+
+  ### Mental compulsions
+
+  1. **Notice it.** "I'm reviewing."
+  2. **Don't finish it.** Stop mid-review, on purpose.
+  3. **Answer with uncertainty:** "Maybe, maybe not. I'm not solving this right now."
+  4. **Come back to the room.** Five things you see, or back to what your hands were doing.
+
+  Pushing the thought away doesn't work. Let it stay; just don't work on it.`,
+    },
+    {
+      id: "imaginal",
+      title: "Imaginal exposure",
+      blurb: "Facing the fear on paper",
+      md: `
+  Some fears can't be faced in real life, like "I'll never know for sure." For those, you write the fear as a short story and face the story. Start this in week 5. The Script tool holds yours and runs it as an exposure.
+
+  ### How to write it
+
+  1. **First person, present tense.**
+  2. **The feared outcome,** what OCD says happens if you stop doing the compulsion.
+  3. **Include the uncertainty:** "I don't know, and I may never know."
+  4. **Include the feelings,** in your body and about yourself.
+  5. **No reassurance inside it.** No happy ending.
+  6. **One page or less.**
+
+  ### Examples (rewrite one for your own fear)
+
+  > I left the house without going back to check the door. All day I don't know for sure it's locked. Maybe it isn't. My chest is tight and I want to go home and look. I don't. I may never know for sure, and I'm getting on with my day anyway.
+
+  > The thought comes that I might have made a terrible mistake, and I can't prove I didn't. I feel sick and ashamed. I want to go back over it until I'm sure. I let the thought stay and I don't work on it. I don't know, and I may never know.
+
+  Read it aloud or listen to a recording, over and over for about 30 minutes, daily, until it's under 25.
+
+  **Keep this for OCD fears, not trauma memories.** If a script pulls up a real past event and you feel flooded, numb or far away, stop and press Calm.`,
+    },
+    {
+      id: "traps",
+      title: "Thinking traps",
+      blurb: "Name it, don't argue it",
+      md: `
+  OCD runs on a few predictable thinking errors. Name the trap, then go back to response prevention. Don't use these to argue with the thought until you feel sure; that becomes a compulsion.
+
+  | Trap | What it sounds like | A better answer |
+  | --- | --- | --- |
+  | Needing certainty | "I have to know for sure." | "Nobody gets 100%. I can act on 'probably' or 'I don't know.'" |
+  | Overestimating danger | "If I don't check, something terrible happens." | "How often did checking change the outcome?" |
+  | Too much responsibility | "If I miss it, it's my fault." | "Missing something isn't causing it." |
+  | Feeling equals fact | "I wouldn't feel this unless something were wrong." | "A feeling is an alarm, not evidence." |
+  | Just one more check | "One more look and I'm done." | "The last 'one more' didn't end it." |
+  | Can't stand it | "I can't take this feeling." | "I've taken it before. It peaks and passes." |
+
+  Worksheet G in Tools is for catching your own.`,
+    },
+    {
+      id: "cptsd",
+      title: "Complex PTSD",
+      blurb: "Skills first, memories later",
+      md: `
+  With CPTSD, skills come first and memories later: steady yourself, then work on the beliefs the trauma left, then (slowly) the memories.
+
+  **What CPTSD adds to PTSD:** big emotional swings, a harsh or shame-filled view of yourself, and trouble feeling safe or close with people. These are learned responses to long-running harm, and they can be unlearned.
+
+  ### Tools
+
+  | Tool | Cost | Use it for |
+  | --- | --- | --- |
+  | PTSD Coach app (U.S. VA) | Free | Grounding and triggers in the moment |
+  | CPT Coach app (U.S. VA) | Free | Stuck-point worksheets |
+  | *Complex PTSD: From Surviving to Thriving*, Pete Walker | About $15 | Emotional flashbacks, the inner critic |
+  | *Getting Past Your Past*, Francine Shapiro | About $15 | Calm-place and resource exercises |
+
+  ### Weeks 1–4: steady yourself
+
+  **Your window.** There's a zone where you can feel things and still think. Above it: panic, rage, racing. Below it: numb, shut down, far away. Do everything in this plan inside the window. Outside it, ground first. The Calm button walks you through grounding and breathing; practise once a day while calm.
+
+  **Emotional flashbacks** are sudden floods of old fear, shame or helplessness, often with no clear memory. They feel like now but come from then.
+
+  1. Name it: "I'm having a flashback."
+  2. "This feeling is old. I'm an adult now, and I have choices I didn't have then."
+  3. Ground.
+  4. Talk to yourself the way you would to someone you love. Answer the inner critic.
+  5. No big decisions or important messages until it passes.
+
+  ### Weeks 5–8: stuck points
+
+  Stuck points are beliefs the trauma left that keep you on guard or ashamed:
+
+  - "If I stop watching, I'll get blindsided again."
+  - "I can't trust anyone."
+  - "I should have seen it coming."
+  - "If I let my guard down, I'm a fool."
+
+  One a week, using Worksheet H.
+
+  **Where CPTSD and OCD overlap.** When you're flooded or in a flashback, ground and be kind to yourself; that isn't a compulsion. When you're in your window and feel the urge to check, use response prevention.
+
+  ### After week 8: memories, slowly
+
+  Working on the memories themselves is the step most worth doing with a therapist, even a few low-cost sessions. At home, keep it small and stop if you leave your window.`,
+    },
+    {
+      id: "body",
+      title: "Body basics",
+      blurb: "Sleep, movement, light",
+      md: `
+  A tired, wired body makes every urge louder. These don't fix OCD or CPTSD, but they turn the volume down.
+
+  | Habit | Target | Why |
+  | --- | --- | --- |
+  | Same wake-up time | Every day, within 30 minutes | Steadier mood and sleep |
+  | Movement | 20–30 minutes; walking counts | Lowers baseline anxiety |
+  | Daylight | 10–15 minutes outside, early | Better sleep, better mood |
+  | Caffeine | None after noon | It feels like anxiety and feeds the urge to check |
+
+  - **Keep the window well before bed,** and the phone out of reach at night.
+  - **Alcohol and weed** usually make anxiety and sleep worse the next day.
+  - **Eat regularly.** Low blood sugar feels like anxiety.`,
+    },
+    {
+      id: "support",
+      sup: true,
+      title: "Working with {SUP}",
+      blurb: "What you agree on",
+      md: `
+  {SUP} has their own side of this app. Their part is to stay warm and close while the checking and asking shrink, at a pace you set.
+
+  **What to ask of them most:** to show they can see your perspective and not shut you out. Their side is built around that. Being understood isn't reassurance, so it doesn't feed the loop.
+
+  **It goes both ways.** Their side tells them they can have a plan like this too, for anything they want to work on, and that you'll support them in whatever ways you're able to.
+
+  ### What their side already has from your setup
+
+  1. **Repeat questions:** you say "I'm wanting to ask again"; they respond to you with closeness, not to the question. If you ask anyway, they answer briefly and kindly. You decide when those answers get shorter.
+  2. **New questions** always get an honest answer. Nothing here means anyone hides things or stops talking.
+  3. **Your two signal words,** for "I'm in the loop" and "I'm in a flashback."
+  4. **The weekly check-in** time, run together in the Together tab.
+  5. **Connection day to day:** phone down when you talk, daily phone-free time, showing rather than only saying.
+
+  ### Your "more of" lines
+
+  In Settings you can write up to three things you'd like more of from {SUP}. They show on their side. **Write them as asks** ("I'd like you to..."), not as what they don't do. They can act on an ask.
+
+  **Asking for closeness versus asking for proof.** Feeling unwanted or unseen is a real need, and it belongs in the weekly talk. In the moment, an ask they can act on ("sit with me," "tell me what you're thinking") usually lands better than a question they have to answer ("do you still care?"). The question isn't wrong; it just rarely settles the feeling, and the ask can.
+
+  **CPTSD and closeness.** You can stop at any point, for any reason. Their side tells them to stop with no disappointment when you use the flashback word. If certain touches or words set off old fear, tell them in the weekly talk, not mid-moment.
+
+  ### What not to ask of them
+
+  - To decide whether a worry is OCD or real.
+  - To track your progress or remind you to do exposures.
+  - To be there for every spike. Grounding and response prevention you can do on your own.`,
+    },
+    {
+      id: "stuck",
+      title: "Setbacks and getting stuck",
+      blurb: "And low-cost help",
+      md: `
+  A bad day or week is a lapse, not a relapse. Progress comes in waves.
+
+  ### After a bad day
+
+  1. Go back one rung, not back to the start.
+  2. Do one exposure the next day, even a small one.
+  3. Look at what was different: sleep, stress, a big trigger.
+  4. Bring it to the check-in, briefly.
+
+  ### Signs you're stuck
+
+  - Same rung for 2 weeks and the anxiety isn't coming down.
+  - A new compulsion replaced the old one, like mental reviewing instead of checking.
+  - Exposures keep tipping you into flashbacks or shutdown.
+  - You're skipping most days.
+
+  Any of these means outside help, even a few sessions.
+
+  ### Low-cost help
+
+  | Option | Typical cost | How to find it |
+  | --- | --- | --- |
+  | University training clinics | $0–$40 a session | Search "[nearest city] university psychology clinic"; many offer ERP |
+  | Open Path Collective | $30–$80 a session | openpathcollective.org |
+  | Community mental health centers | Sliding scale | Your county health department |
+  | Medicaid | Often free | If your income qualifies |
+  | IOCDF support groups | Free | iocdf.org, Find Help |
+
+  These are U.S. options; outside the U.S., search for the local equivalent of a low-cost clinic or a national OCD charity.
+
+  Ask a therapist: "Do you do ERP for OCD?" and "Have you worked with complex PTSD?" The Progress page in Tools sums up your work to show them.`,
+    },
+  ];
+  return { MY_GUIDE };
+})();
+
+/* ---- data/support-guide.js ---- */
+const __m_data_support_guide_js = (() => {
+  // The support person's side: short pages. {ME} = the other person's name, {SUP} = the support person's
+  // name, {them}/{their} = the pronoun chosen in setup. Written to avoid {ME} as a sentence subject
+  // pronoun so verbs never need to change with it.
+
+  const SUPPORT_GUIDE = [
+    {
+      id: "short",
+      title: "The 30-second version",
+      blurb: "Five things to remember",
+      md: `
+  {ME} is working through an 8-week plan for OCD and complex PTSD. The most important thing you can do is **show {ME} you can see {their} perspective, and never shut {them} out.**
+
+  1. **Show you get it.** Say back what you hear: "You're scared because of ___. That makes sense to me."
+  2. **Stay.** Don't walk off, go quiet, pick up your phone, or end the conversation when it gets hard.
+  3. **Answer new questions honestly.** Nothing in this plan means hiding things or going silent.
+  4. **When {ME} says "I'm wanting to ask again,"** respond to {ME}, not the question, and stay close.
+  5. **Show up to the weekly check-in.** 15 minutes, same time every week.
+
+  Everything else in this app is detail on those five.`,
+    },
+    {
+      id: "both",
+      title: "This goes both ways",
+      blurb: "You can have a plan too",
+      md: `
+  {ME} wants you to know: you can have a plan like this too, for anything you want to work on, like stress, sleep, focus or anything else. {ME} will support you in whatever ways {ME} is able to.
+
+  - **What it could look like:** a short weekly plan with one or two things to practise. You choose what it's about.
+  - **Getting one made:** ask {ME}, or ask a therapist, a doctor or a library for a starting point.
+  - **How {ME} can help you:** say what helps and what doesn't, the same way {ME} is telling you. The weekly check-in is for both of you.
+
+  There's a box on the Together tab where you can write what would help you most. {ME} sees it there.`,
+    },
+    {
+      id: "whats",
+      title: "What's going on",
+      blurb: "OCD and CPTSD, briefly",
+      md: `
+  {ME} is working on OCD and complex PTSD (CPTSD). Both are treatable, and the plan uses the methods therapists use.
+
+  - **OCD** is a loop. A scary "what if" shows up, anxiety spikes, and doing something (checking, washing, asking, going over it in the mind) brings quick relief. The relief teaches the brain the thought was dangerous, so it comes back stronger. The plan, called ERP, is practising letting the anxiety come and go without the compulsion.
+  - **CPTSD** comes from long-running harm. It can mean feeling on guard a lot, sudden waves of old fear or shame (flashbacks, even without a clear memory), and a hard time feeling safe with people. The plan builds calming skills first.
+
+  **What this means for you:** the worries are real feelings, even when they come round and round. Telling {ME} a feeling is wrong or silly makes it worse. Showing you understand it helps.`,
+    },
+    {
+      id: "part",
+      title: "Your part",
+      blurb: "The 4 steps",
+      md: `
+  **Your part is to show {ME} you see {their} perspective, and to stay in the room.** You don't have to agree with every worry. You have to show you understand why it feels the way it does.
+
+  ### The 4 steps
+
+  1. **Listen all the way through.** Don't interrupt, fix or defend yet.
+  2. **Say back what you heard.** "So when I didn't reply, you started thinking ___."
+  3. **Say why it makes sense.** "With what you've been through, I get why that would scare you."
+  4. **Check you got it.** "Did I get that right?" If not, ask again and listen again.
+
+  Then stay. Understanding first; anything else comes after.
+
+  | Shuts {ME} out | Stays with {ME} |
+  | --- | --- |
+  | Picking up your phone or a game while {ME} is talking | Phone face-down, turn toward {ME}, look at {them} |
+  | "We've been over this." / "You're overthinking." | "I can tell this is still really hard." |
+  | Getting irritated or defensive | "I get why you'd feel that way." |
+  | Saying "yes I do" and moving on | Saying it, then showing it the same day |
+  | "That's just your OCD." | "That sounds scary. I'm here." |
+  | Going quiet, leaving the room | "Let's sit together for a bit." |
+
+  ### Not your part
+
+  - Deciding whether a worry is OCD or a real concern. That's {ME}'s to sort.
+  - Tracking {ME}'s progress or reminding {ME} to do exercises.
+  - Fixing it. Being there is the help.`,
+    },
+    {
+      id: "again",
+      title: "When the same question comes back",
+      blurb: "What {ME} chose",
+      md: `
+  **New questions always get a real, honest answer.**
+
+  For a question that's come round again, here's what {ME} chose:
+
+  1. **When {ME} says "I'm wanting to ask again,"** that's {ME} doing the hard part. Don't answer the question, and don't refuse anything. Respond to {ME}: "Thank you for telling me. I get why it keeps coming back. Come sit with me." Put your phone down. Hug, sit close, or go for a walk, whichever {ME} would welcome.
+  2. **If {ME} asks anyway,** it was too much right then, and that's okay. Answer briefly and kindly, in a sentence or two, and stay close. Never "we've been over this."
+  3. **Over the weeks,** {ME} may ask for those brief answers to get shorter. {ME} sets that pace at the check-in.
+
+  The "{ME} wants to ask again" button on your Today tab shows the words when you need them.`,
+    },
+    {
+      id: "flash",
+      title: "When it's a flashback",
+      blurb: "Comfort, all you can give",
+      md: `
+  A flashback is a sudden wave of old fear, shame or panic. {ME} may seem far away, panicked, frozen, or very upset over something small. This is the time for comfort, all you can give.
+
+  1. **Stay calm and close.** Slow voice. Ask before touching: "Can I hold your hand?"
+  2. **Bring {ME} back to now:** "You're safe. It's [day, date]. We're at [place]. I'm right here."
+  3. **Breathe together.** In for 4, out for 6, out loud.
+  4. **Use the senses.** "Tell me 5 things you can see." Or cold water, a blanket, something to hold.
+  5. **Don't ask what happened** or talk it through now.
+  6. **Stay until it passes.** Then: "What do you need now?"
+
+  The Calm button at the top walks you through this step by step.`,
+    },
+    {
+      id: "toward",
+      title: "Turning toward {ME}, day to day",
+      blurb: "Phone down, reach first",
+      md: `
+  Feeling shut out builds up in small everyday moments, and it gets fixed in small everyday moments too.
+
+  {MOREOF}
+
+  - **Phone down when {ME} talks.** Face-down or across the room. Mid-game? "Give me 2 minutes to finish this round," then actually come back.
+  - **Phone-free time together, every day.** 20 to 30 minutes, same time each day. The Phone-free timer on your Today tab runs it.
+  - **Show it, don't only say it.** If {ME} tells you about feeling unwanted or unseen, "yes I do" isn't enough on its own. Back it up the same day: check in, return affection or warmth, say something specific you value about {them}, plan something together.
+  - **Reach first sometimes.** Start the conversation, the walk, the plan.
+  - **When you feel defensive,** that's the moment for the 4 steps. Your side can come later, after {ME} feels heard.
+  - **Ask, don't guess.** "What would help right now?" Then do it.
+
+  These slip easily when life is busy, and that's not the same as not caring. Set the phone reminders on the "Reminders setup" page so they don't depend on remembering.
+
+  ### The weekly 10-minute talk
+
+  On the Together tab: one thing each of you appreciated, one thing each of you would like more of (asked as "I'd like..."), one thing each of you would like to try. Pick a calm time, not in the middle of an argument.`,
+    },
+    {
+      id: "avoid",
+      title: "Things to avoid, and slips",
+      blurb: "And how to take a break",
+      md: `
+  **Avoid:**
+
+  - "That's your OCD" or "you're overthinking." It tells {ME} {their} perspective doesn't count.
+  - Going silent, leaving, or ending a conversation without saying when you'll come back.
+  - Hiding things, or avoiding topics so {ME} won't get upset. That breaks trust and makes the worry worse.
+  - Arguing to prove a worry wrong. Understanding helps; debating doesn't.
+  - Mocking, sighing or eye-rolling, even the tenth time.
+
+  **If you need a break,** give a time: "I need 20 minutes to clear my head. I'll come back and we'll keep talking." Then come back on time. A break with a return time isn't shutting {ME} out.
+
+  **If you slip,** say so: "I brushed you off earlier. I'm sorry. Can we try again?" Then do the 4 steps. Owning it quickly matters more than getting it right every time.`,
+    },
+    {
+      id: "phone",
+      title: "Reminders setup",
+      blurb: "10 minutes, once",
+      md: `
+  It's easy to forget an agreement in the moment. Put it in your phone so you don't have to remember it.
+
+  1. **Weekly alarm** for the check-in, labelled "Check-in with {ME}," 30 minutes before.
+  2. **Daily alarm** for phone-free time with {ME}, with Do Not Disturb set to turn on with it.
+  3. **Daily reminder** at a time you're usually with {ME}: "Phone down. Ask how {ME}'s doing. Listen."
+  4. **Sunday reminder:** "Open Tandem, read this week's list."
+  5. **Put Tandem on your home screen** so the "{ME} wants to ask again" and Calm buttons are one tap away.`,
+    },
+    {
+      id: "self",
+      title: "Looking after yourself",
+      blurb: "You can't pour from empty",
+      md: `
+  You can't stay close if you're running on empty.
+
+  - Keep your own sleep, food and movement steady.
+  - Keep time for your own friends and things you enjoy.
+  - If you're struggling, say so at the check-in. It's a two-way conversation.
+  - Ask for help for yourself if you need it. Low-cost options like university clinics and Open Path Collective (openpathcollective.org) see partners, family and friends too.`,
+    },
+  ];
+  return { SUPPORT_GUIDE };
+})();
+
+/* ---- js/views/learn.js ---- */
+const __m_js_views_learn_js = (() => {
+  // The Learn tab: a list of short pages, and one page at a time with next/back.
+
+  const { h } = __m_js_util_js;
+  const { getState } = __m_js_store_js;
+  const { md, dedent } = __m_js_md_js;
+  const { MY_GUIDE } = __m_data_my_guide_js;
+  const { SUPPORT_GUIDE } = __m_data_support_guide_js;
+
+  function moreOfBlock(ctx) {
+    const lines = getState().setup.moreOf.filter(x => x && x.trim());
+    if (!lines.length) return "";
+    return ctx.sub("**What {ME} would like more of:**\n\n") + lines.map((l, i) => `${i + 1}. ${l}`).join("\n");
+  }
+
+  // A line that starts with `~sup ` stays only when there is a support person, `~solo ` only when there isn't.
+  // A list bullet may come before the marker.
+  function pickLines(text, solo) {
+    return text.split("\n").flatMap(line => {
+      const m = line.match(/^(\s*(?:[-*]\s+)?)~(sup|solo)\s+(.*)$/);
+      if (!m) return [line];
+      return (m[2] === "solo") === solo ? [m[1] + m[3]] : [];
+    }).join("\n");
+  }
+
+  function render(ctx) {
+    const who = ctx.route.who;
+    const guide = (who === "me" ? MY_GUIDE : SUPPORT_GUIDE).filter(p => !p.sup || !ctx.solo);
+    const id = ctx.route.page;
+    const i = guide.findIndex(p => p.id === id);
+
+    if (i < 0) {
+      return h("div", { class: "stack" },
+        h("h1", {}, who === "me" ? "Learn" : ctx.sub("Supporting {ME}")),
+        h("p", { class: "muted" }, "Short pages. The Today tab tells you which one to read each week."),
+        h("div", { class: "stack" }, ...guide.map(p => h("button", { class: "tile", style: "width:100%", onclick: () => ctx.go(`${who}/learn/${p.id}`) },
+          h("strong", {}, ctx.sub(p.title)), h("span", {}, ctx.sub(p.blurb))))),
+      );
+    }
+
+    const page = guide[i];
+    const body = ctx.sub(pickLines(dedent(page.md), ctx.solo).replace("{MOREOF}", moreOfBlock(ctx)));
+    const prev = guide[i - 1], next = guide[i + 1];
+    return h("div", { class: "stack" },
+      h("button", { class: "btn ghost small", onclick: () => ctx.go(`${who}/learn`) }, "All pages"),
+      h("article", { class: "md" }, h("h1", {}, ctx.sub(page.title)), h("div", { html: md(body) })),
+      h("div", { class: "row" },
+        prev ? h("button", { class: "btn", onclick: () => ctx.go(`${who}/learn/${prev.id}`) }, "Back") : h("span"),
+        next ? h("button", { class: "btn primary", onclick: () => ctx.go(`${who}/learn/${next.id}`) }, "Next: " + ctx.sub(next.title)) : h("button", { class: "btn primary", onclick: () => ctx.go(`${who}/today`) }, "Back to Today"),
+      ),
+    );
+  }
+  return { render };
+})();
+
+/* ---- data/sheets.js ---- */
+const __m_data_sheets_js = (() => {
+  // Worksheet definitions. Each entry the user saves is an object keyed by field id.
+
+  const SHEETS = {
+    A: {
+      title: "Worksheet A: Obsessions",
+      intro: "The thoughts, images or urges that show up uninvited and bring anxiety.",
+      fields: [
+        { id: "thought", label: "What the thought or image is", type: "textarea" },
+        { id: "trigger", label: "What sets it off", type: "text" },
+        { id: "often", label: "How often per day", type: "number" },
+        { id: "strength", label: "How strong (0–100)", type: "rating" },
+      ],
+    },
+    B: {
+      title: "Worksheet B: Compulsions",
+      intro: "What you do to get rid of the anxiety, seen or in your head.",
+      fields: [
+        { id: "what", label: "What I do", type: "textarea" },
+        { id: "kind", label: "Kind", type: "select", options: ["Checking", "Washing or cleaning", "Reviewing or replaying", "Asking someone or something", "Repeating, ordering or counting", "In my head", "Avoiding", "Other"] },
+        { id: "minutes", label: "Minutes per day", type: "number" },
+        { id: "fear", label: "What I'm afraid happens if I don't", type: "textarea" },
+      ],
+    },
+    C: {
+      title: "Worksheet C: Avoidance and triggers",
+      intro: "What you stay away from, including anything that sets off old fear.",
+      fields: [
+        { id: "what", label: "What I avoid", type: "textarea" },
+        { id: "fear", label: "What I'm afraid would happen", type: "textarea" },
+        { id: "limits", label: "How much it limits my life (0–10)", type: "number" },
+      ],
+    },
+    G: {
+      title: "Worksheet G: My thinking traps",
+      intro: "Catch a trap, name it, then go back to response prevention.",
+      fields: [
+        { id: "when", label: "When it happened", type: "text" },
+        { id: "thought", label: "The thought", type: "textarea" },
+        { id: "trap", label: "Which trap", type: "select", options: ["Needing certainty", "Overestimating danger", "Too much responsibility", "Feeling equals fact", "Just one more check", "Can't stand it"] },
+        { id: "instead", label: "What I did instead", type: "textarea" },
+      ],
+    },
+    H: {
+      title: "Worksheet H: Stuck point",
+      intro: "One belief the trauma left behind, worked through one question at a time.",
+      stepwise: true,
+      fields: [
+        { id: "point", label: "The stuck point, in one sentence", type: "textarea" },
+        { id: "first", label: "When did I first start believing it?", type: "textarea" },
+        { id: "protects", label: "What does it protect me from?", type: "textarea" },
+        { id: "costs", label: "What does it cost me?", type: "textarea" },
+        { id: "for", label: "What's the evidence for it?", type: "textarea" },
+        { id: "against", label: "What's the evidence against it?", type: "textarea" },
+        { id: "always", label: "Is it always true, or only sometimes?", type: "textarea" },
+        { id: "friend", label: "What would I say to a friend who believed this?", type: "textarea" },
+        { id: "balanced", label: "A more balanced version", type: "textarea" },
+        { id: "belief", label: "How much do I believe the old version now (0–100)?", type: "rating" },
+      ],
+    },
+  };
+  return { SHEETS };
+})();
+
+/* ---- js/views/tools.js ---- */
+const __m_js_views_tools_js = (() => {
+  // The Tools tab: hub, ladder, window timer, delay timer, daily log, imaginal script, progress.
+
+  const { h, todayKey, uid, fmtClock, toast, niceDate, twoTap } = __m_js_util_js;
+  const { getState, update, day } = __m_js_store_js;
+  const { LADDER_EXAMPLES, WINDOW_MINUTES } = __m_data_weeks_js;
+  const { SHEETS } = __m_data_sheets_js;
+
+  // Timers keep running while you move around the app; views read these on each render.
+  const timers = {
+    window: null, // {end, start}
+    delay: null,  // {end, minutes}
+  };
+  let tick = null;
+  let exampleSet = Object.keys(LADDER_EXAMPLES)[0];
+
+  function startTicker() {
+    if (tick) return;
+    tick = setInterval(() => {
+      document.querySelectorAll("[data-countdown]").forEach(el => {
+        const t = timers[el.dataset.countdown];
+        el.textContent = t ? fmtClock((t.end - Date.now()) / 1000) : "0:00";
+      });
+      for (const [name, t] of Object.entries(timers)) {
+        if (t && Date.now() >= t.end && !t.rang) {
+          t.rang = true;
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          update(() => {});
+        }
+      }
+      if (!timers.window && !timers.delay) { clearInterval(tick); tick = null; }
+    }, 500);
+  }
+
+  function back(ctx) {
+    return h("button", { class: "btn ghost small", onclick: () => ctx.go("me/tools") }, "All tools");
+  }
+
+  function hub(ctx) {
+    const t = (title, sub, path) => h("button", { class: "tile", onclick: () => ctx.go(path) }, h("strong", {}, title), h("span", {}, sub));
+    return h("div", { class: "stack" },
+      h("h1", {}, "Tools"),
+      h("p", { class: "eyebrow" }, "Practice"),
+      h("div", { class: "tile-grid" },
+        t("Ladder", "Your rungs, easiest to hardest", "me/tools/ladder"),
+        t("Exposure", "A guided session with ratings", "me/tools/exposure"),
+        t("Script", "Imaginal exposure", "me/tools/script"),
+        t("Window", "Your daily worry time", "me/tools/window"),
+        t("Delay an urge", "Wait it out", "me/tools/delay"),
+        t("Today's log", "Two minutes at night", "me/tools/daily"),
+        t("Progress", "How it's going", "me/tools/progress"),
+      ),
+      h("p", { class: "eyebrow" }, "Worksheets"),
+      h("div", { class: "tile-grid" },
+        ...Object.entries(SHEETS).map(([id, s]) => {
+          const n = (getState().me.sheets[id] || []).length;
+          return t(s.title.replace(/^Worksheet \w: /, ""), `Worksheet ${id} · ${n} saved`, `me/tools/sheet/${id}`);
+        }),
+      ),
+      h("button", { class: "btn ghost block", onclick: () => ctx.go("me/settings") }, "Settings"),
+    );
+  }
+
+  function ladder(ctx) {
+    const st = getState();
+    const rungs = [...st.me.ladder].sort((a, b) => a.rating - b.rating);
+    let newText = "", newRating = 40;
+    const list = rungs.length ? rungs.map(r => h("div", { class: "list-item" },
+      h("span", { class: "pill" }, String(r.rating)),
+      h("div", { class: "grow" },
+        h("div", { class: r.under25 ? "muted" : "" }, r.text),
+        r.under25 ? h("div", { class: "hint" }, "Under 25 on " + niceDate(r.under25)) : r.started ? h("div", { class: "hint" }, "Started " + niceDate(r.started)) : null),
+      h("button", {
+        class: "btn small", onclick: () => update(s => {
+          const x = s.me.ladder.find(y => y.id === r.id);
+          x.under25 = x.under25 ? "" : todayKey();
+        }),
+      }, r.under25 ? "Undo" : "Done"),
+      h("button", {
+        class: "btn small ghost", "aria-label": "Remove rung",
+        onclick: twoTap(() => update(s => { s.me.ladder = s.me.ladder.filter(y => y.id !== r.id); }), "Remove?"),
+      }, "✕"),
+    )) : [h("p", { class: "muted" }, "No rungs yet. Add your own, or load the example rungs and change them to fit you.")];
+
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Your ladder"),
+      h("p", { class: "muted" }, "Easiest at the top. Start with a rung around 30 to 40. Mark it Done when an exposure on it stays under 25."),
+      h("div", { class: "card" }, ...list),
+      h("div", { class: "card stack" },
+        h("h3", {}, "Add a rung"),
+        h("label", {}, "Situation, faced without the compulsion"),
+        h("input", { type: "text", oninput: e => { newText = e.target.value; } }),
+        h("label", {}, "How hard (0–100)"),
+        h("input", { type: "number", min: "0", max: "100", step: "5", value: "40", oninput: e => { newRating = Number(e.target.value); } }),
+        h("button", {
+          class: "btn primary block", onclick: () => {
+            if (!newText.trim()) return toast("Write the situation first");
+            update(s => { s.me.ladder.push({ id: uid(), rating: newRating, text: newText.trim(), started: "", under25: "" }); });
+          },
+        }, "Add"),
+      ),
+      h("div", { class: "card stack" },
+        h("h3", {}, "Example rungs"),
+        h("p", { class: "muted" }, "Pick the theme closest to yours, load it, then change the rungs to fit you and delete the ones that don't apply."),
+        h("select", { "aria-label": "Example theme", onchange: e => { exampleSet = e.target.value; } },
+          ...Object.entries(LADDER_EXAMPLES).map(([k, v]) => h("option", { value: k, selected: exampleSet === k ? "" : null }, v.label))),
+        h("button", {
+          class: "btn block", onclick: () => update(s => {
+            for (const [rating, text] of LADDER_EXAMPLES[exampleSet].rungs) s.me.ladder.push({ id: uid(), rating, text, started: "", under25: "" });
+          }),
+        }, "Load example rungs"),
+      ),
+    );
+  }
+
+  function windowTool(ctx) {
+    const st = getState();
+    const mins = WINDOW_MINUTES[Math.min(ctx.week, WINDOW_MINUTES.length - 1)];
+    const t = timers.window;
+    const used = (st.me.daily[todayKey()] || {}).windowMin || 0;
+
+    const stop = () => {
+      const minutes = Math.round((Date.now() - t.start) / 60000);
+      timers.window = null;
+      update(() => { const d = day(todayKey()); d.windowMin = (Number(d.windowMin) || 0) + minutes; });
+    };
+
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Daily window"),
+      h("p", {}, st.setup.windowTime ? `Your time: ${st.setup.windowTime}. This week: ${mins} minutes.` : `This week: ${mins} minutes. Set your time in Settings.`),
+      h("p", { class: "muted" }, "Outside the window: \"Not now. At " + (st.setup.windowTime || "[time]") + ".\" You're allowed to use the window, but you don't have to. When it ends, stop, even mid-thought."),
+      t ? h("div", { class: "card center" },
+        t.rang ? h("h2", {}, "Time's up. Stop here, even mid-thought.") : h("div", { class: "big-num", "data-countdown": "window" }, fmtClock((t.end - Date.now()) / 1000)),
+        h("button", { class: "btn primary block", onclick: stop }, t.rang ? "Done" : "Stop early"),
+      ) : h("div", { class: "stack" },
+        h("button", {
+          class: "btn primary block", onclick: () => { timers.window = { start: Date.now(), end: Date.now() + mins * 60000 }; startTicker(); update(() => {}); },
+        }, `Start ${mins}-minute window`),
+        h("button", {
+          class: "btn block", onclick: () => { update(() => { day(todayKey()).windowSkipped = true; }); toast("Window skipped today. That's an exposure."); },
+        }, "Skip today's window"),
+      ),
+      h("p", { class: "muted" }, `Used today: ${used} minutes.`),
+    );
+  }
+
+  function delayTool(ctx) {
+    const t = timers.delay;
+    const log = field => update(s => { day(todayKey())[field] += 1; });
+    if (t && t.rang) {
+      return h("div", { class: "stack" },
+        back(ctx),
+        h("h1", {}, "Time's up"),
+        h("p", {}, "Is the urge still there?"),
+        h("button", { class: "btn primary block", onclick: () => { timers.delay = null; log("skipped"); toast("Urge passed. That was an exposure."); } }, "It passed. I'm not doing it"),
+        h("button", { class: "btn block", onclick: () => { const next = { 5: 15, 15: 30, 30: 60, 60: 60 }[t.minutes]; timers.delay = { end: Date.now() + next * 60000, minutes: next }; startTicker(); log("delayed"); } }, "Still there. Delay again"),
+        h("button", { class: "btn ghost block", onclick: () => { timers.delay = null; log("gaveIn"); toast("Noted. Next time, try a longer delay."); } }, "I did it this time"),
+      );
+    }
+    if (t) {
+      return h("div", { class: "stack" },
+        back(ctx),
+        h("h1", {}, "Waiting it out"),
+        h("div", { class: "big-num", "data-countdown": "delay" }, fmtClock((t.end - Date.now()) / 1000)),
+        h("p", { class: "center muted" }, "Let the urge be there. Name it: \"That's the urge to ___.\" Don't argue with it; don't obey it."),
+        h("button", { class: "btn block", onclick: () => { timers.delay = null; log("skipped"); toast("Urge passed early. Good."); } }, "The urge already passed"),
+      );
+    }
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Delay an urge"),
+      h("p", {}, "Can't skip it? Delay it. Pick how long; often the urge passes before the time is up."),
+      h("div", { class: "grid2" }, ...[5, 15, 30, 60].map(m => h("button", {
+        class: "btn primary", onclick: () => { timers.delay = { end: Date.now() + m * 60000, minutes: m }; startTicker(); update(() => {}); },
+      }, `${m} minutes`))),
+    );
+  }
+
+  function dailyLog(ctx) {
+    const key = todayKey();
+    const d = day(key);
+    const num = (label, f, attrs = {}) => h("div", {}, h("label", {}, label), h("input", {
+      type: "number", min: "0", value: d[f] ?? "", ...attrs,
+      oninput: e => update(() => { day(key)[f] = e.target.value === "" ? "" : Number(e.target.value); }, { silent: true }),
+    }));
+    const check = (label, f) => h("label", { class: "row", style: "font-weight:400" },
+      h("input", { type: "checkbox", style: "width:24px;height:24px;flex:0 0 24px", checked: d[f], onchange: e => update(() => { day(key)[f] = e.target.checked; }, { silent: true }) }), label);
+    const counter = (label, f) => h("div", { class: "row" },
+      h("span", {}, label),
+      h("button", { class: "btn small", "aria-label": "Less " + label, onclick: () => update(() => { day(key)[f] = Math.max(0, (day(key)[f] || 0) - 1); }) }, "−"),
+      h("span", { class: "pill" }, String(d[f] || 0)),
+      h("button", { class: "btn small", "aria-label": "More " + label, onclick: () => update(() => { day(key)[f] = (day(key)[f] || 0) + 1; }) }, "+"));
+
+    const recent = Object.entries(getState().me.daily).sort((a, b) => b[0].localeCompare(a[0])).slice(1, 8);
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Today's log"),
+      h("p", { class: "muted" }, niceDate(key) + ". Two minutes, at night. It saves as you go."),
+      h("div", { class: "card stack" },
+        h("div", { class: "grid2" },
+          h("div", {}, h("label", {}, "Woke at"), h("input", { type: "time", value: d.woke, oninput: e => update(() => { day(key).woke = e.target.value; }, { silent: true }) })),
+          num("Sleep (hours)", "sleep", { step: "0.5" })),
+        h("h3", {}, "Urges"),
+        counter("Delayed", "delayed"),
+        counter("Skipped", "skipped"),
+        counter("Gave in", "gaveIn"),
+        num("Window used (minutes)", "windowMin"),
+        check("Practised grounding", "grounding"),
+        check("Moved 20+ minutes", "moved"),
+      ),
+      recent.length ? h("div", { class: "card" }, h("h3", {}, "Last few days"),
+        ...recent.map(([k, v]) => h("div", { class: "list-item" },
+          h("span", { class: "grow" }, niceDate(k)),
+          h("span", { class: "muted" }, `skipped ${v.skipped || 0} · delayed ${v.delayed || 0} · gave in ${v.gaveIn || 0}`)))) : null,
+    );
+  }
+
+  function script(ctx) {
+    const st = getState();
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Imaginal script"),
+      h("p", { class: "muted" }, "First person, present tense. The feared outcome, the not-knowing, the feelings. No reassurance, no happy ending. One page or less."),
+      h("textarea", {
+        style: "min-height:220px", value: st.me.script, "aria-label": "Your script",
+        placeholder: "I left without going back to check. All day I don't know for sure...",
+        oninput: e => update(s => { s.me.script = e.target.value; }, { silent: true }),
+      }),
+      h("button", { class: "btn primary block", onclick: () => ctx.go("me/tools/exposure/script") }, "Run it as an exposure"),
+      h("p", { class: "muted" }, "Keep this for OCD fears, not trauma memories. If it pulls up a real past event and you feel flooded or far away, stop and press Calm."),
+    );
+  }
+
+  function progress(ctx) {
+    const st = getState();
+    const rungs = st.me.ladder;
+    const done = rungs.filter(r => r.under25).length;
+    const sessions = st.me.sessions;
+    const days = Object.values(st.me.daily);
+    const sum = f => days.reduce((a, d) => a + (Number(d[f]) || 0), 0);
+    const avgPeak = sessions.length ? Math.round(sessions.reduce((a, s) => a + (s.peak || 0), 0) / sessions.length) : null;
+    return h("div", { class: "stack" },
+      back(ctx),
+      h("h1", {}, "Progress"),
+      h("div", { class: "card" },
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Ladder rungs under 25"), h("span", { class: "pill" }, `${done} / ${rungs.length}`)),
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Exposure sessions"), h("span", { class: "pill" }, String(sessions.length))),
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Average peak anxiety"), h("span", { class: "pill" }, avgPeak == null ? "–" : String(avgPeak))),
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Urges skipped"), h("span", { class: "pill" }, String(sum("skipped")))),
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Urges delayed"), h("span", { class: "pill" }, String(sum("delayed")))),
+        h("div", { class: "list-item" }, h("span", { class: "grow" }, "Gave in"), h("span", { class: "pill" }, String(sum("gaveIn")))),
+      ),
+      sessions.length ? h("div", { class: "card" }, h("h3", {}, "Recent sessions"),
+        ...sessions.slice(-8).reverse().map(s => h("div", { class: "list-item" },
+          h("div", { class: "grow" }, h("div", {}, s.rung || "Session"), h("div", { class: "hint" }, `${niceDate(s.date)} · expected ${s.expected}, peak ${s.peak}, end ${s.end}${s.compulsion ? " · did a compulsion" : ""}`)),
+        ))) : null,
+      h("p", { class: "muted" }, "Working means urges come less often or pass faster, the window goes unused more days, and sleep holds. Feeling certain isn't the measure."),
+    );
+  }
+
+  function render(ctx) {
+    const page = ctx.route.page;
+    if (page === "ladder") return ladder(ctx);
+    if (page === "window") return windowTool(ctx);
+    if (page === "delay") return delayTool(ctx);
+    if (page === "daily") return dailyLog(ctx);
+    if (page === "script") return script(ctx);
+    if (page === "progress") return progress(ctx);
+    return hub(ctx);
+  }
+  return { render };
+})();
+
+/* ---- js/views/exposure.js ---- */
+const __m_js_views_exposure_js = (() => {
+  // A guided exposure session: before → during (rating every 5 minutes) → after.
+
+  const { h, todayKey, uid, fmtClock, slider, sparkline, toast } = __m_js_util_js;
+  const { getState, update } = __m_js_store_js;
+
+  const PROMPT_EVERY = 5 * 60 * 1000;
+
+  // One session at a time, kept outside the store until it's saved.
+  let s = null;
+  let tick = null;
+
+  function fresh(kind) {
+    return { phase: "before", kind, rungId: "", rung: kind === "script" ? "Imaginal script" : "", minutes: 30, expected: 50, ratings: [], start: 0, nextPrompt: 0, end: 50, compulsion: false, learned: "" };
+  }
+
+  function startTick() {
+    if (tick) return;
+    tick = setInterval(() => {
+      if (!s || s.phase !== "during") { clearInterval(tick); tick = null; return; }
+      const el = document.querySelector("[data-elapsed]");
+      if (el) el.textContent = fmtClock((Date.now() - s.start) / 1000);
+      if (Date.now() >= s.nextPrompt && !s.prompting) {
+        s.prompting = true;
+        if (navigator.vibrate) navigator.vibrate(150);
+        update(() => {});
+      }
+    }, 500);
+  }
+
+  function before(ctx) {
+    const rungs = [...getState().me.ladder].filter(r => !r.under25).sort((a, b) => a.rating - b.rating);
+    const pick = h("select", {
+      "aria-label": "Rung",
+      onchange: e => { const r = rungs.find(x => x.id === e.target.value); s.rungId = r ? r.id : ""; s.rung = r ? r.text : ""; },
+    }, h("option", { value: "" }, "Choose a rung…"), ...rungs.map(r => h("option", { value: r.id, selected: s.rungId === r.id ? "" : null }, `${r.rating} · ${r.text}`)));
+
+    return h("div", { class: "stack" },
+      h("h1", {}, s.kind === "script" ? "Script exposure" : "Exposure"),
+      s.kind === "script"
+        ? h("div", { class: "card" }, h("p", { class: "eyebrow" }, "Your script"), h("p", {}, getState().me.script || "No script yet. Write it in Tools → Script."))
+        : h("div", {},
+          h("label", {}, "Which rung?"),
+          rungs.length ? pick : h("p", { class: "muted" }, "Your ladder is empty. You can type the situation instead."),
+          h("label", {}, "Or type the situation"),
+          h("input", { type: "text", value: s.rung, oninput: e => { s.rung = e.target.value; s.rungId = ""; } })),
+      h("label", {}, "How long (minutes)"),
+      h("input", { type: "number", min: "10", max: "90", step: "5", value: String(s.minutes), oninput: e => { s.minutes = Number(e.target.value) || 30; } }),
+      h("label", {}, "How upset do you expect to be?"),
+      slider(s.expected, v => { s.expected = v; }),
+      h("div", { class: "card" },
+        h("p", { class: "eyebrow" }, "During this, I won't"),
+        h("p", {}, "Check, wash, ask, review, argue with the thought in my head, or distract myself on purpose. Slow breathing is fine."),
+      ),
+      h("button", {
+        class: "btn primary block", onclick: () => {
+          if (!s.rung.trim()) return toast("Pick or type the situation first");
+          s.phase = "during";
+          s.start = Date.now();
+          s.nextPrompt = Date.now() + PROMPT_EVERY;
+          s.ratings = [];
+          s.prompting = true; // first rating right at the start
+          if (s.rungId) update(st => { const r = st.me.ladder.find(x => x.id === s.rungId); if (r && !r.started) r.started = todayKey(); });
+          else update(() => {});
+          startTick();
+        },
+      }, "Start"),
+      h("button", { class: "btn ghost block", onclick: () => { s = null; ctx.go("me/tools"); } }, "Cancel"),
+    );
+  }
+
+  function during(ctx) {
+    let current = s.ratings[s.ratings.length - 1] ?? s.expected;
+    const target = s.minutes * 60000;
+    const elapsed = Date.now() - s.start;
+    const peak = s.ratings.length ? Math.max(...s.ratings) : 0;
+
+    const prompt = s.prompting ? h("div", { class: "card warm stack" },
+      h("h3", {}, "How anxious right now?"),
+      slider(current, v => { current = v; }),
+      h("button", { class: "btn primary block", onclick: () => { s.ratings.push(current); s.prompting = false; s.nextPrompt = Date.now() + PROMPT_EVERY; update(() => {}); } }, "Save rating"),
+    ) : null;
+
+    return h("div", { class: "stack" },
+      h("p", { class: "eyebrow" }, s.kind === "script" ? "Script exposure" : "Exposure"),
+      h("h2", {}, s.rung),
+      h("div", { class: "big-num", "data-elapsed": "1" }, fmtClock(elapsed / 1000)),
+      h("p", { class: "center muted" }, `of ${s.minutes} minutes · peak so far ${peak}`),
+      prompt,
+      sparkline(s.ratings),
+      h("div", { class: "card" },
+        h("p", {}, "Let the thought be there. When the urge comes, name it: \"That's the urge to ___.\" If your mind starts reassuring you: \"Maybe it is, maybe it isn't.\""),
+        h("p", { class: "muted" }, "Stay until the anxiety drops to about half its peak, or the time is up."),
+      ),
+      !s.prompting ? h("button", { class: "btn block", onclick: () => { s.prompting = true; update(() => {}); } }, "Rate now") : null,
+      h("button", { class: elapsed >= target || (peak > 0 && peak - current >= peak / 2) ? "btn primary block" : "btn block", onclick: () => { s.phase = "after"; s.end = s.ratings[s.ratings.length - 1] ?? s.expected; update(() => {}); } }, "Finish"),
+      h("button", { class: "btn ghost block", onclick: () => ctx.go("me/calm") }, "I'm flooded: Calm"),
+    );
+  }
+
+  function after(ctx) {
+    const peak = s.ratings.length ? Math.max(...s.ratings) : s.end;
+    return h("div", { class: "stack" },
+      h("h1", {}, "Nice work staying with it"),
+      h("p", {}, `Expected ${s.expected}. Peak ${peak}.`),
+      h("label", {}, "How anxious at the end?"),
+      slider(s.end, v => { s.end = v; }),
+      h("label", { class: "row", style: "font-weight:400" },
+        h("input", { type: "checkbox", style: "width:24px;height:24px;flex:0 0 24px", checked: s.compulsion, onchange: e => { s.compulsion = e.target.checked; } }),
+        "I did a compulsion during it"),
+      h("p", { class: "hint" }, "If you did, no punishment. Redo it as soon as you can, ideally today."),
+      h("label", {}, "One line on what you learned"),
+      h("input", { type: "text", placeholder: "I could stand it. / What I feared didn't happen.", oninput: e => { s.learned = e.target.value; } }),
+      h("div", { class: "card" }, h("p", {}, "For the next hour: no checking, washing or reviewing, or the exposure gets undone.")),
+      h("button", {
+        class: "btn primary block", onclick: () => {
+          const rec = { id: uid(), date: todayKey(), kind: s.kind, rungId: s.rungId, rung: s.rung, expected: s.expected, ratings: s.ratings, peak, end: s.end, compulsion: s.compulsion, learned: s.learned };
+          s = null;
+          update(st => { st.me.sessions.push(rec); });
+          toast("Saved");
+          ctx.go("me/tools/progress");
+        },
+      }, "Save session"),
+    );
+  }
+
+  function render(ctx) {
+    const kind = ctx.route.arg === "script" ? "script" : "ladder";
+    if (!s || (s.phase === "before" && s.kind !== kind)) s = fresh(kind);
+    if (s.phase === "during") { startTick(); return during(ctx); }
+    if (s.phase === "after") return after(ctx);
+    return before(ctx);
+  }
+  return { render };
+})();
+
+/* ---- js/views/sheets.js ---- */
+const __m_js_views_sheets_js = (() => {
+  // Worksheets: saved entries plus a form. Worksheet H goes one question per screen.
+
+  const { h, todayKey, uid, slider, niceDate, toast, twoTap } = __m_js_util_js;
+  const { getState, update } = __m_js_store_js;
+  const { SHEETS } = __m_data_sheets_js;
+
+  let draft = null; // {sheet, values, step}
+
+  function input(f, values) {
+    const set = v => { values[f.id] = v; };
+    if (f.type === "textarea") return h("textarea", { value: values[f.id] || "", oninput: e => set(e.target.value) });
+    if (f.type === "number") return h("input", { type: "number", min: "0", value: values[f.id] ?? "", oninput: e => set(e.target.value) });
+    if (f.type === "rating") { if (values[f.id] == null) values[f.id] = 50; return slider(values[f.id], set); }
+    if (f.type === "select") {
+      return h("select", { onchange: e => set(e.target.value) },
+        h("option", { value: "" }, "Choose…"), ...f.options.map(o => h("option", { value: o, selected: values[f.id] === o ? "" : null }, o)));
+    }
+    return h("input", { type: "text", value: values[f.id] || "", oninput: e => set(e.target.value) });
+  }
+
+  function save(id) {
+    const entry = { id: uid(), date: todayKey(), ...draft.values };
+    draft = null;
+    update(st => { (st.me.sheets[id] = st.me.sheets[id] || []).push(entry); });
+    toast("Saved");
+  }
+
+  function render(ctx) {
+    const id = ctx.route.arg;
+    const sheet = SHEETS[id];
+    if (!sheet) return h("p", {}, "Worksheet not found.");
+    const ids = Object.keys(SHEETS);
+    const next = ids[ids.indexOf(id) + 1];
+    const entries = getState().me.sheets[id] || [];
+    if (!draft || draft.sheet !== id) draft = { sheet: id, values: {}, step: 0 };
+
+    let form;
+    if (sheet.stepwise) {
+      const f = sheet.fields[draft.step];
+      const last = draft.step === sheet.fields.length - 1;
+      form = h("div", { class: "card stack" },
+        h("p", { class: "eyebrow" }, `Question ${draft.step + 1} of ${sheet.fields.length}`),
+        h("h3", {}, f.label),
+        input(f, draft.values),
+        h("div", { class: "row" },
+          draft.step > 0 ? h("button", { class: "btn", onclick: () => { draft.step--; update(() => {}); } }, "Back") : null,
+          h("button", { class: "btn primary", onclick: () => { if (last) save(id); else { draft.step++; update(() => {}); } } }, last ? "Save" : "Next"),
+        ));
+    } else {
+      form = h("div", { class: "card stack" },
+        h("h3", {}, "New entry"),
+        ...sheet.fields.map(f => h("div", {}, h("label", {}, f.label), input(f, draft.values))),
+        h("button", { class: "btn primary block", onclick: () => save(id) }, "Save entry"));
+    }
+
+    const list = entries.length ? h("div", { class: "card" },
+      h("h3", {}, `Saved (${entries.length})`),
+      ...entries.slice().reverse().map(e => h("details", { class: "list-item" },
+        h("summary", {}, `${niceDate(e.date)} · ${String(e[sheet.fields[0].id] || "").slice(0, 70) || "(blank)"}`),
+        h("div", { class: "stack", style: "margin-top:8px" },
+          ...sheet.fields.map(f => h("p", {}, h("strong", {}, f.label + ": "), String(e[f.id] ?? ""))),
+          h("button", {
+            class: "btn small ghost",
+            onclick: twoTap(() => update(st => { st.me.sheets[id] = st.me.sheets[id].filter(x => x.id !== e.id); }), "Tap again to delete"),
+          }, "Delete"))))) : null;
+
+    return h("div", { class: "stack" },
+      h("button", { class: "btn ghost small", onclick: () => ctx.go("me/tools") }, "All tools"),
+      h("h1", {}, sheet.title),
+      h("p", { class: "muted" }, sheet.intro),
+      form,
+      list,
+      next && "ABC".includes(id) ? h("button", { class: "btn block", onclick: () => ctx.go(`me/tools/sheet/${next}`) }, "Next: " + SHEETS[next].title) : null,
+    );
+  }
+  return { render };
+})();
+
+/* ---- js/views/calm.js ---- */
+const __m_js_views_calm_js = (() => {
+  // Calm: step-by-step grounding, a breathing pacer, and flashback steps.
+  // The person doing the plan gets the self-help version; the support person gets "how to help {ME}" steps.
+
+  const { h, todayKey } = __m_js_util_js;
+  const { getState, update, day } = __m_js_store_js;
+
+  let mode = "";   // "" = menu, "senses", "breathe", "flash", "help"
+  let idx = 0;
+
+  const SENSES = [
+    ["5", "Name 5 things you can see."],
+    ["4", "Name 4 things you can touch. Touch them."],
+    ["3", "Name 3 things you can hear."],
+    ["2", "Name 2 things you can smell."],
+    ["1", "Name 1 thing you can taste."],
+  ];
+
+  const FLASH = [
+    ["Name it", "\"I'm having a flashback.\""],
+    ["It's old", "\"This feeling is old. I'm an adult now, and I have choices I didn't have then.\""],
+    ["Feet and date", "Press your feet into the floor. Say today's date, where you are, and \"I'm safe right now.\""],
+    ["Breathe", "In for 4, out for 6. The next screen paces it for you."],
+    ["Be kind to yourself", "Talk to yourself the way you'd talk to someone you love. Answer the inner critic instead of agreeing with it."],
+    ["Wait to decide", "No big decisions or important messages until this passes. It passes, usually within minutes to hours."],
+  ];
+
+  const HELP = [
+    ["Stay calm and close", "Slow voice. Sit at {ME}'s level. Ask before touching: \"Can I hold your hand?\""],
+    ["Bring {ME} back to now", "\"You're safe. It's {DATE}. We're at [place]. I'm right here.\""],
+    ["Breathe together", "In for 4, out for 6, out loud. The next screen paces it for both of you."],
+    ["Use the senses", "\"Tell me 5 things you can see.\" Or cold water, a blanket, something to hold."],
+    ["Don't ask what happened", "Don't talk it through now. That can wait."],
+    ["Stay until it passes", "Then ask: \"What do you need now?\""],
+  ];
+
+  function stepper(ctx, steps, title, onDone) {
+    const [big, text] = steps[idx];
+    const last = idx === steps.length - 1;
+    const date = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    return h("div", { class: "stack center" },
+      h("p", { class: "eyebrow" }, title),
+      h("div", { class: "steps-dots" }, ...steps.map((_, i) => h("i", { class: i === idx ? "on" : "" }))),
+      h("div", { class: big.length < 3 ? "big-num" : "" }, big.length < 3 ? big : h("h1", {}, ctx.sub(big))),
+      h("p", { class: "say", style: "text-align:left" }, ctx.sub(text).replace("{DATE}", date)),
+      h("div", { class: "row" },
+        idx > 0 ? h("button", { class: "btn", onclick: () => { idx--; update(() => {}); } }, "Back") : null,
+        h("button", {
+          class: "btn primary", onclick: () => {
+            if (last) { onDone(); return; }
+            idx++;
+            update(() => {});
+          },
+        }, last ? "Done" : "Next"),
+      ),
+      h("button", { class: "btn ghost block", onclick: () => { mode = ""; idx = 0; update(() => {}); } }, "Back to Calm"),
+    );
+  }
+
+  function breathe(ctx) {
+    const ball = h("div", { class: "breath", "aria-hidden": "true" });
+    const label = h("h2", { class: "center", "aria-live": "polite" }, "Get comfortable");
+    const count = h("p", { class: "center muted" }, "2 minutes");
+    let rounds = 0;
+    const cycle = () => {
+      if (!ball.isConnected) return;
+      if (rounds >= 12) { label.textContent = "Done. Notice how you feel."; count.textContent = ""; return; }
+      rounds++;
+      label.textContent = "Breathe in… 4";
+      ball.style.transitionDuration = "4s";
+      ball.style.transform = "scale(1)";
+      setTimeout(() => {
+        if (!ball.isConnected) return;
+        label.textContent = "Breathe out… 6";
+        ball.style.transitionDuration = "6s";
+        ball.style.transform = "scale(0.55)";
+        count.textContent = `${12 - rounds} breaths left`;
+        setTimeout(cycle, 6000);
+      }, 4000);
+    };
+    setTimeout(cycle, 800);
+    return h("div", { class: "stack" },
+      h("p", { class: "eyebrow center" }, "In for 4, out for 6"),
+      ball, label, count,
+      h("button", {
+        class: "btn ghost block", onclick: () => {
+          if (ctx.route.who === "me") update(() => { day(todayKey()).grounding = true; });
+          mode = ""; idx = 0; update(() => {});
+        },
+      }, "Back to Calm"),
+    );
+  }
+
+  // The Calm button always opens the menu, never a half-finished run from earlier.
+  function reset() {
+    mode = "";
+    idx = 0;
+  }
+
+  function finish(ctx) {
+    if (ctx.route.who === "me") update(() => { day(todayKey()).grounding = true; });
+    mode = ""; idx = 0;
+    update(() => {});
+  }
+
+  function render(ctx) {
+    const who = ctx.route.who;
+    if (mode === "senses") return stepper(ctx, SENSES, "5-4-3-2-1", () => finish(ctx));
+    if (mode === "flash") return stepper(ctx, FLASH, "Flashback", () => { mode = "breathe"; idx = 0; update(() => {}); });
+    if (mode === "help") return stepper(ctx, HELP, ctx.sub("Helping {ME}"), () => finish(ctx));
+    if (mode === "breathe") return breathe(ctx);
+
+    const pick = (m, title, sub) => h("button", { class: "tile", style: "width:100%", onclick: () => { mode = m; idx = 0; update(() => {}); } },
+      h("strong", {}, title), h("span", {}, sub));
+
+    if (who === "support") {
+      const word = getState().setup.flashWord;
+      return h("div", { class: "stack" },
+        h("h1", {}, ctx.sub("Help {ME} feel safe")),
+        word ? h("p", { class: "muted" }, ctx.sub(`When {ME} says "${word}", it's a flashback: stop what you're doing, no disappointment.`)) : null,
+        pick("help", ctx.sub("Walk me through helping {ME}"), "Six steps, one at a time"),
+        pick("breathe", "Breathe together", "2 minutes, paced"),
+        pick("senses", "5-4-3-2-1 together", ctx.sub("Ask {ME} each one, out loud")),
+      );
+    }
+    return h("div", { class: "stack" },
+      h("h1", {}, "Calm"),
+      h("p", { class: "muted" }, "Pick one. Each goes one step at a time."),
+      pick("senses", "5-4-3-2-1", "Come back to the room through your senses"),
+      pick("breathe", "Breathe", "In for 4, out for 6, for 2 minutes"),
+      pick("flash", "I'm in a flashback", "Six steps, then breathing"),
+      h("p", { class: "muted" }, "Cold water on your face or hands works fast too."),
+    );
+  }
+  return { reset, render };
+})();
+
+/* ---- js/views/together.js ---- */
+const __m_js_views_together_js = (() => {
+  // Together: the weekly check-in and the weekly 10-minute talk, one question per screen,
+  // plus the "what would help me" box from the support person's side. With nobody set up as a support
+  // person this is a solo check-in: one set of notes, no talk.
+
+  const { h, todayKey, niceDate, toast } = __m_js_util_js;
+  const { getState, update } = __m_js_store_js;
+
+  const CHECKIN = [
+    ["What went well this week?", "Each of you."],
+    ["What was hard?", "Each of you."],
+    ["Did {ME} feel understood, or shut out at any point?", "{SUP}: listen and use the 4 steps. No defending."],
+    ["Any real questions or concerns?", "This is the set time for them. Answer honestly."],
+    ["What does each of you need from the other next week?", "One thing each."],
+  ];
+
+  const CHECKIN_SOLO = [
+    ["What went well this week?", "One thing is enough."],
+    ["What was hard?", "Name it without fixing it."],
+    ["Which urges did I skip, delay, or give in to?", "Look at Today's log if it helps. No scoring yourself."],
+    ["Any real questions or concerns?", "This is the set time for them. Write them down here instead of chasing them through the week."],
+    ["What do I need next week?", "One thing."],
+  ];
+
+  const TALK = [
+    ["One thing I appreciated this week", "Each of you says one."],
+    ["One thing I'd like more of", "As an ask: \"I'd like...\""],
+    ["One thing I'd like to try", "No pressure to do it this week."],
+  ];
+
+  let run = null; // {kind, i, answers:[{j,p}]}
+
+  function walk(ctx, kind, questions, title, store, solo) {
+    if (!run || run.kind !== kind) run = { kind, i: 0, answers: questions.map(() => ({ j: "", p: "" })) };
+    const [q, hint] = questions[run.i];
+    const a = run.answers[run.i];
+    const last = run.i === questions.length - 1;
+    return h("div", { class: "stack" },
+      h("p", { class: "eyebrow" }, title),
+      h("div", { class: "steps-dots" }, ...questions.map((_, i) => h("i", { class: i === run.i ? "on" : "" }))),
+      h("h2", {}, ctx.sub(q)),
+      h("p", { class: "muted" }, ctx.sub(hint)),
+      solo ? null : h("label", {}, ctx.sub("{ME}"), h("div", { class: "hint" }, "Optional note")),
+      h("textarea", { value: a.j, "aria-label": solo ? "Notes" : undefined, oninput: e => { a.j = e.target.value; } }),
+      solo ? null : h("label", {}, getState().setup.supportName || "Support person", h("div", { class: "hint" }, "Optional note")),
+      solo ? null : h("textarea", { value: a.p, oninput: e => { a.p = e.target.value; } }),
+      h("div", { class: "row" },
+        run.i > 0 ? h("button", { class: "btn", onclick: () => { run.i--; update(() => {}); } }, "Back") : null,
+        h("button", {
+          class: "btn primary", onclick: () => {
+            if (!last) { run.i++; update(() => {}); return; }
+            const entry = { date: todayKey(), answers: run.answers };
+            run = null;
+            update(st => { st.together[store].push(entry); });
+            toast("Saved. Same time next week.");
+            ctx.go(`${ctx.route.who}/together`);
+          },
+        }, last ? "Finish" : "Next"),
+      ),
+      h("button", { class: "btn ghost block", onclick: () => { run = null; ctx.go(`${ctx.route.who}/together`); } }, "Stop for now"),
+    );
+  }
+
+  function history(ctx, list, questions) {
+    if (!list.length) return null;
+    return h("div", { class: "stack" }, ...list.slice().reverse().slice(0, 6).map(e => h("details", { class: "card" },
+      h("summary", {}, niceDate(e.date)),
+      ...e.answers.map((a, i) => (a.j || a.p) ? h("div", { style: "margin-top:10px" },
+        h("strong", {}, ctx.sub(questions[i][0])),
+        a.j ? h("p", {}, ctx.solo ? "" : ctx.sub("{ME}: "), a.j) : null,
+        a.p ? h("p", {}, (getState().setup.supportName || "Support person") + ": ", a.p) : null) : null))));
+  }
+
+  function render(ctx) {
+    const st = getState();
+    const who = ctx.route.who;
+    const solo = ctx.solo;
+    const questions = solo ? CHECKIN_SOLO : CHECKIN;
+    if (ctx.route.page === "checkin") return walk(ctx, "checkin", questions, "Weekly check-in · 15 minutes", "checkins", solo);
+    if (ctx.route.page === "talk" && !solo) return walk(ctx, "talk", TALK, "Weekly 10-minute talk", "talks", false);
+
+    const lastCheck = st.together.checkins[st.together.checkins.length - 1];
+    const helps = solo ? null : who === "support"
+      ? h("div", { class: "card stack" },
+        h("h3", {}, "What would help me most"),
+        h("p", { class: "muted" }, ctx.sub("{ME} sees this on {their} Today tab. It goes both ways.")),
+        h("textarea", { value: st.supportHelps, oninput: e => update(x => { x.supportHelps = e.target.value; }, { silent: true }) }),
+        h("button", { class: "btn block", onclick: () => toast("Saved") }, "Save"))
+      : st.supportHelps ? h("div", { class: "card" }, h("p", { class: "eyebrow" }, ctx.sub("What would help {SUP} most")), h("p", {}, st.supportHelps)) : null;
+
+    return h("div", { class: "stack" },
+      h("h1", {}, solo ? "Check-in" : "Together"),
+      h("p", { class: "muted" }, solo
+        ? "Once a week, at your set time. Notes are optional; the point is a regular look back."
+        : "Do these sitting together, phones down except this one. Notes are optional; talking is the point."),
+      h("button", { class: "tile", style: "width:100%", onclick: () => ctx.go(`${who}/together/checkin`) },
+        h("strong", {}, "Weekly check-in"),
+        h("span", {}, (st.setup.checkinTime ? st.setup.checkinTime + " · " : "") + (lastCheck ? "Last one " + niceDate(lastCheck.date) : "Not done yet"))),
+      solo ? null : h("button", { class: "tile", style: "width:100%", onclick: () => ctx.go(`${who}/together/talk`) },
+        h("strong", {}, "Weekly 10-minute talk"),
+        h("span", {}, "Appreciated, more of, to try. Pick a calm time, not in the middle of an argument.")),
+      helps,
+      st.together.checkins.length ? h("h3", {}, "Past check-ins") : null,
+      history(ctx, st.together.checkins, questions),
+    );
+  }
+  return { render };
+})();
+
+/* ---- js/views/support.js ---- */
+const __m_js_views_support_js = (() => {
+  // The support person's quick tools: "{ME} wants to ask again" and the phone-free timer.
+
+  const { h, fmtClock } = __m_js_util_js;
+  const { getState, update } = __m_js_store_js;
+
+  let freeEnd = 0;
+  let tick = null;
+
+  function again(ctx) {
+    const words = getState().setup.askAgainWords || "I'm wanting to ask again.";
+    return h("div", { class: "stack" },
+      h("p", { class: "eyebrow" }, ctx.sub(`{ME} said "${words}"`)),
+      h("h1", {}, ctx.sub("That's {ME} doing the hard part.")),
+      h("p", {}, "Don't answer the question, and don't refuse anything. Respond to the person:"),
+      h("p", { class: "say" }, "\"Thank you for telling me. I get why it keeps coming back. Come sit with me.\""),
+      h("ul", {},
+        h("li", {}, "Put your phone down."),
+        h("li", {}, "Sit close, hug if it's welcome, or go for a walk together."),
+        h("li", {}, "Stay until it settles.")),
+      h("div", { class: "card warm" },
+        h("h3", {}, ctx.sub("If {ME} asks anyway")),
+        h("p", {}, "It was too much right then, and that's okay. Answer briefly and kindly, in a sentence or two, and stay close. Never \"we've been over this.\"")),
+      h("button", { class: "btn primary block", onclick: () => ctx.go("support/today") }, "Done"),
+    );
+  }
+
+  function phoneFree(ctx) {
+    const running = freeEnd > Date.now();
+    const start = mins => {
+      freeEnd = Date.now() + mins * 60000;
+      if (!tick) {
+        tick = setInterval(() => {
+          const el = document.querySelector("[data-free]");
+          if (el) el.textContent = fmtClock((freeEnd - Date.now()) / 1000);
+          if (Date.now() >= freeEnd) { clearInterval(tick); tick = null; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); update(() => {}); }
+        }, 500);
+      }
+      update(() => {});
+    };
+    return h("div", { class: "stack" },
+      h("h1", {}, "Phone-free time"),
+      h("p", {}, ctx.sub("Phone face-down, Do Not Disturb on. Eat, walk, talk, or lie together with {ME}.")),
+      running
+        ? h("div", { class: "card center" },
+          h("div", { class: "big-num", "data-free": "1" }, fmtClock((freeEnd - Date.now()) / 1000)),
+          h("p", { class: "muted" }, "Put the phone down now. It'll buzz when time's up."),
+          h("button", { class: "btn block", onclick: () => { freeEnd = 0; update(() => {}); } }, "End early"))
+        : h("div", { class: "grid2" },
+          h("button", { class: "btn primary", onclick: () => start(20) }, "20 minutes"),
+          h("button", { class: "btn primary", onclick: () => start(30) }, "30 minutes")),
+      h("button", { class: "btn ghost block", onclick: () => ctx.go("support/today") }, "Back to Today"),
+    );
+  }
+
+  function render(ctx) {
+    if (ctx.route.page === "again") return again(ctx);
+    if (ctx.route.page === "phonefree") return phoneFree(ctx);
+    return h("p", {}, "Nothing here.");
+  }
+  return { render };
+})();
+
+/* ---- js/main.js ---- */
+const __m_js_main_js = (() => {
+  // Entry: shell, hash router, and the text tokens shared by every view.
+
+  const { h, hashPin, weekNumber } = __m_js_util_js;
+  const { getState, update, onChange, isSolo } = __m_js_store_js;
+  const welcome = __m_js_views_welcome_js;
+  const setup = __m_js_views_setup_js;
+  const today = __m_js_views_today_js;
+  const learn = __m_js_views_learn_js;
+  const tools = __m_js_views_tools_js;
+  const exposure = __m_js_views_exposure_js;
+  const sheets = __m_js_views_sheets_js;
+  const calm = __m_js_views_calm_js;
+  const together = __m_js_views_together_js;
+  const support = __m_js_views_support_js;
+
+  const TABS = {
+    me: [["today", "Today"], ["tools", "Tools"], ["learn", "Learn"], ["together", "Together"]],
+    support: [["today", "Today"], ["learn", "Learn"], ["together", "Together"]],
+  };
+
+  let unlocked = false;
+
+  // {ME} the person doing the plan, {SUP} the support person, {them}/{their} the pronoun chosen in setup.
+  function sub(text) {
+    const s = getState().setup;
+    const pron = { they: ["them", "their"], she: ["her", "her"], he: ["him", "his"] }[s.pronoun] || ["them", "their"];
+    return String(text)
+      .replace(/\{ME\}/g, s.myName || "Me")
+      .replace(/\{SUP\}/g, s.supportName || "your support person")
+      .replace(/\{them\}/g, pron[0])
+      .replace(/\{their\}/g, pron[1]);
+  }
+
+  function go(path) {
+    if (location.hash === "#" + path) render();
+    else location.hash = path;
+  }
+
+  function route() {
+    const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
+    return { who: parts[0] || "", tab: parts[1] || "today", page: parts[2] || "", arg: parts[3] || "" };
+  }
+
+  // Turn a week step's `go` value into a route.
+  function stepPath(who, target) {
+    if (!target) return null;
+    if (target === "calm") return `${who}/calm`;
+    if (target === "settings") return `${who}/settings`;
+    const [kind, id] = target.split(":");
+    if (kind === "learn") return `${who}/learn/${id}`;
+    if (kind === "sheet") return `${who}/tools/sheet/${id}`;
+    if (kind === "together") return `${who}/together/${id}`;
+    if (kind === "tool") return id === "exposure" ? `${who}/tools/exposure` : `${who}/tools/${id}`;
+    return null;
+  }
+
+  function pinGate(ctx) {
+    let pin = "";
+    const msg = h("p", { class: "muted" }, "Enter your PIN.");
+    return h("div", { class: "stack" },
+      h("h1", {}, "Locked"),
+      msg,
+      h("input", { type: "password", inputmode: "numeric", autocomplete: "off", "aria-label": "PIN", oninput: e => { pin = e.target.value; } }),
+      h("button", {
+        class: "btn primary block", onclick: () => {
+          if (hashPin(pin) === getState().setup.pinHash) { unlocked = true; render(); }
+          else msg.textContent = "That PIN didn't match. Try again.";
+        },
+      }, "Unlock"),
+      h("button", { class: "btn ghost block", onclick: () => ctx.go("") }, "Back"),
+    );
+  }
+
+  function render() {
+    const st = getState();
+    const r = route();
+    const view = document.getElementById("view");
+    const tabs = document.getElementById("tabs");
+    const who = document.getElementById("who");
+    const title = document.getElementById("title");
+    const solo = isSolo();
+    const ctx = { go, sub, route: r, stepPath, solo };
+    ctx.week = weekNumber(st.setup.startDate);
+
+    view.replaceChildren();
+    tabs.replaceChildren();
+
+    if (r.who !== "me" && r.who !== "support") {
+      who.hidden = true;
+      title.textContent = "Tandem";
+      view.append(welcome.render(ctx));
+      return;
+    }
+
+    who.hidden = false;
+    who.textContent = r.who === "me" ? (st.setup.myName || "Me") : (st.setup.supportName || "Support");
+    if (st.active !== r.who) update(s => { s.active = r.who; }, { silent: true });
+
+    // Calm never asks for the PIN.
+    if (r.who === "me" && st.setup.pinHash && !unlocked && r.tab !== "calm") {
+      title.textContent = "Tandem";
+      view.append(pinGate(ctx));
+      return;
+    }
+
+    const togetherLabel = solo && r.who === "me" ? "Check-in" : "Together";
+    const wizard = r.who === "me" && !st.setup.done && r.tab !== "settings" && r.tab !== "calm";
+    if (!wizard) for (const [id, label] of TABS[r.who]) {
+      tabs.append(h("button", {
+        type: "button", "aria-current": r.tab === id ? "page" : null,
+        onclick: () => go(`${r.who}/${id}`),
+      }, id === "together" ? togetherLabel : label));
+    }
+
+    let node;
+    if (wizard) node = setup.renderWizard(ctx);
+    else if (r.tab === "today") node = r.who === "me" ? today.renderMe(ctx) : today.renderSupport(ctx);
+    else if (r.tab === "learn") node = learn.render(ctx);
+    else if (r.tab === "tools" && r.page === "exposure") node = exposure.render(ctx);
+    else if (r.tab === "tools" && r.page === "sheet") node = sheets.render(ctx);
+    else if (r.tab === "tools" && r.who === "support") node = support.render(ctx);
+    else if (r.tab === "tools") node = tools.render(ctx);
+    else if (r.tab === "together") node = together.render(ctx);
+    else if (r.tab === "calm") node = calm.render(ctx);
+    else if (r.tab === "settings") node = setup.renderSettings(ctx);
+    else node = h("p", {}, "Page not found.");
+
+    title.textContent = { today: "Today", learn: "Learn", tools: "Tools", together: togetherLabel, calm: "Calm", settings: "Settings" }[r.tab] || "Tandem";
+    view.append(node);
+  }
+
+  document.getElementById("calm").addEventListener("click", () => {
+    const r = route();
+    const who = r.who === "support" ? "support" : r.who === "me" ? "me" : (getState().active || "me");
+    calm.reset();
+    go(`${who}/calm`);
+  });
+  document.getElementById("who").addEventListener("click", () => go(""));
+
+  window.addEventListener("hashchange", () => { render(); document.getElementById("view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
+  onChange(render);
+  render();
+  return { stepPath };
+})();
+</script>
+</body>
+</html>
